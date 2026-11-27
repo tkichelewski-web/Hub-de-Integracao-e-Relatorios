@@ -640,6 +640,7 @@ html[data-tema=escuro] .proto-bar{background:#44361B;border-color:#9D7226;color:
           <label><input type="radio" name="f-modo" value="separado" onchange="atualizarResumoSelecao()"> Um arquivo para cada gerência</label>
         </fieldset>
         <label class="opcao"><input type="checkbox" id="f-ordem-ip" checked> Ordenar gerências pelo IP (maior primeiro) dentro de cada diretoria</label>
+        <label class="opcao"><input type="checkbox" id="f-calendario" checked> Incluir o slide de calendário de observações e inspeções do mês (após a capa)</label>
         <label class="opcao"><input type="checkbox" id="f-info" checked> Incluir os slides informativos (termos de EPI e de hidrorepelente)</label>
 
         <div class="resumo-filtro" id="resumo-filtro" aria-live="polite">Selecione safra e mês.</div>
@@ -655,8 +656,9 @@ html[data-tema=escuro] .proto-bar{background:#44361B;border-color:#9D7226;color:
           O arquivo terá:
           <ol>
             <li>Capa com mês e diretoria (ou com o nome da gerência, quando o arquivo é de uma gerência só)</li>
+            <li>Se marcado acima, o calendário de observações e inspeções do mês: semanas, quinzenas, mês e trimestre com as datas e a situação de cada um (mesma regra dos dashboards)</li>
             <li>Um slide por gerência: pontuação base, ajustes, nota de auditoria e a tabela de indicadores (gerências com muitos indicadores continuam num segundo slide)</li>
-            <li>Quando a gerência tiver pendências (status pendente, atrasada ou em andamento), um slide com a lista delas logo em seguida</li>
+            <li>Quando a gerência tiver pendências (status pendente, atrasada ou em andamento), um slide com a lista delas logo em seguida, com as datas do período de cada indicador (ex.: Semana 1 · 01 a 08/11)</li>
             <li>Se marcado acima, os slides informativos de termos de EPI e de hidrorepelente do mês (resumo e lista de recusados e pendentes)</li>
           </ol>
         </div>
@@ -1894,6 +1896,8 @@ function alturaLinhaPend(textos) {
 const indCurto = n => String(n || '').replace(/^N[ºo°]\s*de\s+/i, '');
 function slidesPendencias(pptx, g, info) {
   if (!g.pendencias.length) return;
+  const indNome = p => indCurto(p.indicador).replace(/Observa[cç][oõ]es Comportamentais/i, 'Observações').replace(/\s*-\s*/g, ' - ');
+  const indPer = p => { const per = periodoDaPendencia(p.indicador, info.mes, p.status); return indNome(p) + (per ? '\n' + per : ''); };
   const nAtras = g.pendencias.filter(p => /ATRAS/.test(normaliza(p.status))).length;
 
   // Monta as páginas pela altura
@@ -1901,7 +1905,7 @@ function slidesPendencias(pptx, g, info) {
   const paginas = [];
   let atual = [], usada = 0;
   g.pendencias.forEach(p => {
-    const h = alturaLinhaPend([(p.tipo ? p.tipo + '\n' : '') + indCurto(p.indicador), p.nome || '—', p.cargo || '—', p.matricula || '—', p.status || '—']);
+    const h = alturaLinhaPend([(p.tipo ? p.tipo + '\n' : '') + indPer(p), p.nome || '—', p.cargo || '—', p.matricula || '—', p.status || '—']);
     if (atual.length && usada + h > disponivel) { paginas.push(atual); atual = []; usada = 0; }
     atual.push({ p, h }); usada += h;
   });
@@ -1922,8 +1926,8 @@ function slidesPendencias(pptx, g, info) {
       const fill = { color: k % 2 ? COR.zebra : 'FFFFFF' };
       rows.push([
         { text: p.tipo
-            ? [{ text: p.tipo.toUpperCase(), options: { bold: true, color: COR.verde, breakLine: true } }, { text: indCurto(p.indicador), options: { color: COR.muted, fontSize: 8 } }]
-            : indCurto(p.indicador), options: { fill, color: COR.muted } },
+            ? [{ text: p.tipo.toUpperCase(), options: { bold: true, color: COR.verde, breakLine: true } }, { text: indPer(p), options: { color: COR.muted, fontSize: 8 } }]
+            : [{ text: indNome(p), options: { color: COR.muted, breakLine: !!periodoDaPendencia(p.indicador, info.mes, p.status) } }].concat(periodoDaPendencia(p.indicador, info.mes, p.status) ? [{ text: periodoDaPendencia(p.indicador, info.mes, p.status), options: { bold: true, color: COR.verde, fontSize: 8.5 } }] : []), options: { fill } },
         { text: p.nome || '—', options: { fill } },
         { text: p.cargo || '—', options: { fill } },
         { text: p.matricula || '—', options: { fill } },
@@ -2127,6 +2131,102 @@ function slidesEPI(pptx, g, info, tipo) {
   });
 }
 
+// ═════════════════════════════════════════════════════════════════
+// CALENDÁRIO DE OBSERVAÇÕES E INSPEÇÕES — mesma regra dos dashboards (tabela Calendario do Power BI)
+// Semana de segunda a domingo, sem atravessar o mês:
+//   Semana 1 = dia 1 até o 1º domingo (se esse domingo cair até o dia 5, vai até o domingo seguinte)
+//   Semanas 2 e 3 = 7 dias cada | Semana 4 = até o fim do mês (não existe Semana 5)
+// Quinzena: 1 a 15 e 16 ao fim do mês | Trimestre de safra: abr-jun, jul-set, out-dez, jan-mar
+// ═════════════════════════════════════════════════════════════════
+const calISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const calDia = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const calDM = d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+const CAL_DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+
+function calendarioDoMes(mes) {
+  const [a, m] = mes.split('-').map(Number);
+  const ini = new Date(a, m - 1, 1), fim = new Date(a, m, 0);
+  const diaSemSeg = ((ini.getDay() + 6) % 7) + 1;              // WEEKDAY(...,2): seg = 1 ... dom = 7
+  const primDom = calDia(ini, 7 - diaSemSeg);
+  const corte = primDom.getDate() <= 5 ? calDia(primDom, 7) : primDom;
+  const semanas = [
+    { n: 1, ini, fim: corte },
+    { n: 2, ini: calDia(corte, 1), fim: calDia(corte, 7) },
+    { n: 3, ini: calDia(corte, 8), fim: calDia(corte, 14) },
+    { n: 4, ini: calDia(corte, 15), fim }
+  ];
+  const quinzenas = [{ n: 1, ini, fim: new Date(a, m - 1, 15) }, { n: 2, ini: new Date(a, m - 1, 16), fim }];
+  const tIni = m >= 4 ? Math.floor((m - 4) / 3) * 3 + 4 : 1;   // abr, jul, out ou jan
+  const nomesTri = { 4: '1º trimestre (abr–jun)', 7: '2º trimestre (jul–set)', 10: '3º trimestre (out–dez)', 1: '4º trimestre (jan–mar)' };
+  const trimestre = { rotulo: nomesTri[tIni], ini: new Date(a, tIni - 1, 1), fim: new Date(a, tIni + 2, 0) };
+  return { semanas, quinzenas, mes: { ini, fim }, trimestre };
+}
+function calSituacao(p, hoje) {
+  const h = calISO(hoje), i = calISO(p.ini), f = calISO(p.fim);
+  if (f < h) return { t: 'Encerrado', cor: '8A9A90', fundo: 'EEF1EE' };
+  if (i > h) return { t: 'A vencer', cor: '07583C', fundo: 'EAF5D6' };
+  const resta = Math.round((new Date(f) - new Date(h)) / 86400000);
+  return { t: resta === 0 ? 'Em andamento · último dia' : `Em andamento · faltam ${resta} dia${resta > 1 ? 's' : ''}`, cor: '8A5A00', fundo: 'FFF1D6' };
+}
+const calDias = p => Math.round((p.fim - p.ini) / 86400000) + 1;
+
+// Texto do período de uma pendência ("Semana 1 (01 a 08/11)"), pelo nome do indicador
+function periodoDaPendencia(indicador, mes, status) {
+  if (!mes) return '';
+  const n = normaliza(indicador);
+  if (!/OBSERVA|INSPE/.test(n) || /(^|[^A-Z])AC(OES|AO)\b/.test(n)) return '';   // só os indicadores de observação e inspeção
+  const c = calendarioDoMes(mes);
+  const fx = p => `${calDM(p.ini)} a ${calDM(p.fim)}`;
+  let x = n.match(/SEMANA\s*(\d)/);
+  if (x && c.semanas[+x[1] - 1]) return fx(c.semanas[+x[1] - 1]);
+  x = n.match(/([12])\s*[ºª°O]?\s*QUINZENA/);
+  if (x) return fx(c.quinzenas[+x[1] - 1]);
+  if (/QUINZENAL/.test(n)) {          // indicador único das 2 quinzenas: descobre pela data do "A realizar até"
+    const d = String(status || '').match(/(\d{2})\/(\d{2})/);
+    if (d) return fx(c.quinzenas[+d[1] <= 15 ? 0 : 1]);
+    return `${fx(c.quinzenas[0])} ou ${fx(c.quinzenas[1])}`;
+  }
+  if (/MENSAL/.test(n)) return fx(c.mes);
+  if (/TRIMESTRAL/.test(n)) return fx(c.trimestre);
+  return '';
+}
+
+function slideCalendario(pptx, info) {
+  if (!info.mes) return;
+  const c = calendarioDoMes(info.mes), hoje = new Date();
+  const s = pptx.addSlide();
+  cabecalhoGerencia(pptx, s, { gerNome: 'Calendário de observações e inspeções', dirNome: 'Mesma regra dos dashboards de Observação e Inspeção' }, info, false);
+  s.addText([
+    { text: `Situação em ${calDM(hoje)}/${hoje.getFullYear()}`, options: { bold: true, color: COR.verde } },
+    { text: '   |   uma realização dentro do período cumpre a observação; na inspeção, conta até a meta do colaborador', options: { color: COR.muted } }
+  ], { x: 0.5, y: 1.22, w: 12.33, h: 0.35, fontFace: FONTE, fontSize: 12, margin: 0, valign: 'middle' });
+
+  const caixa = (x, y, w, h, titulo, p) => {
+    const st = calSituacao(p, hoje);
+    const atual = st.t.startsWith('Em andamento');
+    s.addShape(pptx.ShapeType.rect, { x, y, w, h, fill: { color: atual ? 'FFFBF2' : 'FFFFFF' }, line: { color: atual ? 'FDB952' : COR.linha, width: atual ? 2 : 0.75 } });
+    s.addShape(pptx.ShapeType.rect, { x, y, w: 0.07, h, fill: { color: atual ? 'FDB952' : (st.t === 'Encerrado' ? 'B8C4BC' : COR.verde) }, line: { type: 'none' } });
+    s.addText(titulo, { x: x + 0.18, y: y + 0.08, w: w - 0.3, h: 0.3, fontFace: FONTE, fontSize: 12, bold: true, color: COR.tinta, margin: 0 });
+    s.addText(`${calDM(p.ini)} (${CAL_DSEM[p.ini.getDay()]}) a ${calDM(p.fim)} (${CAL_DSEM[p.fim.getDay()]})`,
+      { x: x + 0.18, y: y + 0.4, w: w - 0.3, h: 0.3, fontFace: FONTE, fontSize: 13, color: COR.verde, bold: true, margin: 0 });
+    const wc = Math.min(2.4, w - 0.95);
+    s.addText(`${calDias(p)} dias`, { x: x + 0.18, y: y + 0.72, w: 0.7, h: 0.26, fontFace: FONTE, fontSize: 9.5, color: COR.muted, margin: 0, valign: 'middle' });
+    const txt = wc < 2 && st.t.startsWith('Em andamento') ? st.t.replace('Em andamento · ', '').replace(/^f/, 'F').replace(/^ú/, 'Ú') : st.t;
+    s.addText(txt, { x: x + w - wc - 0.12, y: y + 0.72, w: wc, h: 0.26, fontFace: FONTE, fontSize: 9, bold: true, color: st.cor, fill: { color: st.fundo }, align: 'center', valign: 'middle', margin: 0 });
+  };
+  const linha = (y, rotulo, itens, titulos) => {
+    s.addText(rotulo, { x: 0.5, y, w: 1.55, h: 1.05, fontFace: FONTE, fontSize: 12, bold: true, color: COR.verde, margin: 0, valign: 'middle' });
+    const w = (12.83 - 2.1 - 0.15 * (itens.length - 1)) / itens.length;
+    itens.forEach((p, i) => caixa(2.1 + i * (w + 0.15), y, w, 1.05, titulos[i], p));
+  };
+  linha(1.75, 'Semanal', c.semanas, c.semanas.map(p => 'Semana ' + p.n));
+  linha(3.0, 'Quinzenal', c.quinzenas, ['1ª quinzena', '2ª quinzena']);
+  linha(4.25, 'Mensal e\ntrimestral', [c.mes, c.trimestre], [info.mesNome, c.trimestre.rotulo]);
+
+  s.addText('Como as semanas são contadas: de segunda a domingo, sem passar para o mês seguinte. A Semana 1 vai do dia 1 até o primeiro domingo do mês (se esse domingo cair até o dia 5, ela vai até o domingo seguinte). A Semana 4 vai até o último dia do mês, por isso pode ter mais de 7 dias. A quinzena é do dia 1 ao 15 e do dia 16 ao fim do mês.',
+    { x: 0.5, y: 5.55, w: 12.33, h: 0.85, fontFace: FONTE, fontSize: 10, color: COR.muted, margin: [6, 10, 6, 10], fill: { color: COR.zebra }, valign: 'middle' });
+}
+
 function slidesGerencia(pptx, g, info) {
   const paginas = [];
   for (let i = 0; i < g.linhas.length; i += LINHAS_POR_SLIDE) paginas.push(g.linhas.slice(i, i + LINHAS_POR_SLIDE));
@@ -2207,7 +2307,7 @@ async function gerarPowerPoint() {
 
     // Capa específica de uma gerência
     const infoGerencia = g => ({
-      mesNome, safraNome, gerNome: g.gerNome, dirNome: g.dirNome, uniNome: g.uniNome, nGer: 1, media: g.ip
+      mes, mesNome, safraNome, gerNome: g.gerNome, dirNome: g.dirNome, uniNome: g.uniNome, nGer: 1, media: g.ip
     });
 
     if (modoArquivo() === 'separado' && dados.length > 1) {
@@ -2219,6 +2319,7 @@ async function gerarPowerPoint() {
         const info = infoGerencia(g);
         const pptx = novoPptx(`Índice de Prevenção - VIDAS — ${mesNome} — ${g.gerNome}`);
         slideCapa(pptx, info);
+        if (document.getElementById('f-calendario')?.checked !== false) slideCalendario(pptx, info);
         slidesGerencia(pptx, g, info);
         const nomeArq = `IP_VIDAS_${mes}_${slugArq(g.gerNome)}${g.uniNome ? '_' + slugArq(g.uniNome) : ''}.pptx`;
         await pptx.writeFile({ fileName: nomeArq });
@@ -2233,7 +2334,7 @@ async function gerarPowerPoint() {
       // ── Um arquivo único (1 gerência marcada usa a capa da gerência)
       const unica = dados.length === 1;
       const info = unica ? infoGerencia(dados[0]) : {
-        mesNome, safraNome,
+        mes, mesNome, safraNome,
         dirNome: dir ? dir.nome : 'Todas as Diretorias',
         nGer: dados.length,
         media: dados.reduce((s, g) => s + g.ip, 0) / dados.length
@@ -2241,6 +2342,7 @@ async function gerarPowerPoint() {
       progresso(85, 'Montando os slides...');
       const pptx = novoPptx(`Índice de Prevenção - VIDAS — ${mesNome} — ${info.gerNome || info.dirNome}`);
       slideCapa(pptx, info);
+        if (document.getElementById('f-calendario')?.checked !== false) slideCalendario(pptx, info);
       dados.forEach(g => slidesGerencia(pptx, g, info));
 
       progresso(95, 'Salvando o arquivo...');
@@ -7265,7 +7367,7 @@ window.TOURCFG={id:'hub',depois:()=>{hbFechar();hbIr('fontes')},passos:[
  {sel:'#rg-panel',antes:hbAbreLinha,lado:'esquerda',titulo:'Painel da fonte',texto:'Explica como a fonte entra no IP (colunas do arquivo ou regra da apuração) e mostra as últimas atualizações dela.'},
  {sel:'#rg-panel .fl-nav',antes:hbAbreLinha,lado:'esquerda',titulo:'Passe para a próxima',texto:'Use <b>↑ ↓</b> aqui ou no teclado. <b>Esc</b> fecha o painel.'},
  {sel:'#hb-v-info',antes:()=>hbIr('info'),titulo:'Informações complementares',texto:'Termos de entrega de <b>EPI</b> e de <b>hidrorepelente</b>: não entram no cálculo do IP. Envie o relatório aqui e confira o resumo do mês por gerência (aceitos, pendentes, recusados e motivos). Eles viram slides próprios na apresentação.'},
- {sel:'#painel-ppt',antes:()=>hbIr('apresentacao'),titulo:'Apresentação semanal',texto:'Escolha safra, mês e diretoria, marque as gerências e gere um arquivo único ou um por gerência.'},
+ {sel:'#painel-ppt',antes:()=>hbIr('apresentacao'),titulo:'Apresentação semanal',texto:'Escolha safra, mês e diretoria, marque as gerências e gere um arquivo único ou um por gerência. Logo após a capa entra o <b>calendário de observações e inspeções</b> do mês (mesma regra dos dashboards), e as pendências trazem as datas do período de cada indicador.'},
  {sel:'#hb-v-historico .log',antes:()=>hbIr('historico'),titulo:'Histórico',texto:'Todas as atualizações da equipe, e as mensagens desta sessão.'},
  {sel:'.ssma-shell .guia-btn',antes:()=>hbIr('fontes'),titulo:'Pronto!',texto:'Para rever este guia, clique em <b>Como usar</b>. O botão ao lado troca entre o tema claro e o escuro.'}]};
 setTimeout(hbCarregar,300);
