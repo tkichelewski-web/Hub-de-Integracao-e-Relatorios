@@ -290,6 +290,14 @@ main{max-width:1440px !important;padding:16px 20px 48px !important}
 .rg-busca{height:30px;border:1px solid var(--ssma-line-strong);border-radius:3px;padding:0 9px;width:260px;font-size:13px}
 .rg-busca:focus{outline:none;border-color:var(--verde);box-shadow:0 0 0 2px var(--lima-suave)}
 .rg-count{margin-left:auto;color:var(--muted);font-size:12px}
+.hbi{margin-top:14px}.hbi-bar{display:flex;align-items:center;gap:14px;padding:10px 12px;border-bottom:1px solid var(--linha);flex-wrap:wrap}
+.hbi-bar h3{margin:0;font-size:14px;color:var(--tinta);margin-right:auto}.hbi-mes{font-size:12px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:6px}
+.hbi-mes input{height:28px;border:1px solid var(--linha);border-radius:3px;padding:0 6px;font:inherit;background:var(--papel);color:var(--tinta)}
+.hbi-pad{padding:14px 12px;margin:0}.hbi-seg{display:inline-flex;border:1px solid var(--linha);border-radius:3px;overflow:hidden}.hbi-seg button{border:0;border-left:1px solid var(--linha);background:var(--papel);height:28px;padding:0 14px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer}.hbi-seg button:first-child{border-left:0}.hbi-seg button.on{background:var(--verde);color:#fff}.hbi-ks{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px}
+.hbi-k{border:1px solid var(--linha);border-left:4px solid var(--muted);padding:8px 12px;background:var(--papel)}.hbi-k b{display:block;font-size:22px;color:var(--tinta)}.hbi-k b span{font-size:12px;color:var(--muted);font-weight:600}
+.hbi-k small{font-size:12px;color:var(--muted)}.hbi-k.ok{border-left-color:#07583C}.hbi-k.at{border-left-color:#FDB952}.hbi-k.er{border-left-color:#DF4636}
+.hbi-mot{padding:0 12px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.hbi-chip{font-size:12px;border:1px solid var(--linha);padding:2px 8px;background:var(--fundo)}.hbi-chip b{color:#DF4636}
+.hbi .rg-tbl .n{text-align:right;font-variant-numeric:tabular-nums}.hbi .rg-tbl td.at{color:#B7860B;font-weight:600}.hbi .rg-tbl td.er{color:#DF4636;font-weight:700}
 .rg-tbl{width:100%;border-collapse:collapse}
 .rg-tbl th{text-align:left;font-size:11px;font-weight:600;color:var(--muted);padding:7px 12px;border-bottom:1px solid var(--linha);white-space:nowrap}
 .rg-tbl td{padding:8px 12px;border-top:1px solid #E6EEF0;vertical-align:middle}
@@ -632,6 +640,7 @@ html[data-tema=escuro] .proto-bar{background:#44361B;border-color:#9D7226;color:
           <label><input type="radio" name="f-modo" value="separado" onchange="atualizarResumoSelecao()"> Um arquivo para cada gerência</label>
         </fieldset>
         <label class="opcao"><input type="checkbox" id="f-ordem-ip" checked> Ordenar gerências pelo IP (maior primeiro) dentro de cada diretoria</label>
+        <label class="opcao"><input type="checkbox" id="f-info" checked> Incluir os slides informativos (termos de EPI e de hidrorepelente)</label>
 
         <div class="resumo-filtro" id="resumo-filtro" aria-live="polite">Selecione safra e mês.</div>
 
@@ -648,6 +657,7 @@ html[data-tema=escuro] .proto-bar{background:#44361B;border-color:#9D7226;color:
             <li>Capa com mês e diretoria (ou com o nome da gerência, quando o arquivo é de uma gerência só)</li>
             <li>Um slide por gerência: pontuação base, ajustes, nota de auditoria e a tabela de indicadores (gerências com muitos indicadores continuam num segundo slide)</li>
             <li>Quando a gerência tiver pendências (status pendente, atrasada ou em andamento), um slide com a lista delas logo em seguida</li>
+            <li>Se marcado acima, os slides informativos de termos de EPI e de hidrorepelente do mês (resumo e lista de recusados e pendentes)</li>
           </ol>
         </div>
       </div>
@@ -1000,9 +1010,9 @@ const IMPORTACOES = {
             dica: 'Relatório do dashboard de Observação (Exportar dados → layout atual → .xlsx): UNIDADE, GERENCIA, SAFRA, MÊS, FREQUÊNCIA, PREVISTO, REALIZADO' },
   pa:     { grupo: 'wecheck', titulo: 'Plano de Ação',       input: 'input-importar-planilha-pa',    fn: 'importarPlanilhaWecheckPlanoAcao',
             dica: 'GERENCIA, UNIDADE2/UNIDADE, MES, ANO/SAFRA, Tipo de Plano de Ação' },
-  epi:    { grupo: 'wecheck', titulo: 'Termos de EPI (informativo)', input: 'input-importar-epi', fn: 'importarPlanilhaEPI',
+  epi:    { grupo: 'info', titulo: 'Termos de EPI (informativo)', input: 'input-importar-epi', fn: 'importarPlanilhaEPI',
             dica: 'Relatório de termos de entrega de EPI (MATRICULA, NOME, Gerencia, SUPERVISAO, LOCAL, CARGO, data_envio, resposta, status). Não entra no IP: gera os slides de EPI da apresentação. Substitui os meses do arquivo' },
-  hidro:  { grupo: 'wecheck', titulo: 'Termos de Hidrorepelente (informativo)', input: 'input-importar-hidro', fn: 'importarPlanilhaHidro',
+  hidro:  { grupo: 'info', titulo: 'Termos de Hidrorepelente (informativo)', input: 'input-importar-hidro', fn: 'importarPlanilhaHidro',
             dica: 'Mesmo relatório do EPI, filtrado para o hidrorepelente (MATRICULA, NOME, Gerencia, SUPERVISAO, LOCAL, CARGO, data_envio, resposta, status). Não entra no IP: gera os slides de hidrorepelente da apresentação. Substitui os meses do arquivo' },
   simcrono: { grupo: 'outras', titulo: 'Simulados — Cronograma', acao: 'abrirApuracaoSimulados', botao: 'Apurar do cronograma',
             dica: 'Lê o Cronograma de Simulados (sem planilha). Por gerência × mês: previsto = simulados planejados que contemplam a gerência; realizado = baixados dentro do mês' },
@@ -2146,8 +2156,10 @@ function slidesGerencia(pptx, g, info) {
 
   slidesPendencias(pptx, g, info);
   slidesCoachingSemestre(pptx, g, info);
-  slidesEPI(pptx, g, info, 'EPI');
-  slidesEPI(pptx, g, info, 'HIDROREPELENTE');
+  if (document.getElementById('f-info')?.checked !== false) {
+    slidesEPI(pptx, g, info, 'EPI');
+    slidesEPI(pptx, g, info, 'HIDROREPELENTE');
+  }
 }
 
 function novoPptx(titulo) {
@@ -7042,7 +7054,7 @@ async function importarPlanilhaTreinamento(evento) {
 const TOURS = {
   importar: [
     { popover: { title: 'Importar Observação e Inspeção', description: 'Traga para o IP os relatórios do dashboard sempre que for atualizar, normalmente toda semana.<br><br><b>No dashboard:</b> filtre a safra e o mês → passe o mouse na tabela → <b>⋯</b> → <b>Exportar dados</b> → <b>Dados com layout atual</b> → <b>.xlsx</b>. Faça isso no relatório de Observação e no de Inspeção.' } },
-    { element: '#lista-wecheck', popover: { title: 'Relatórios dos dashboards', description: 'Aqui ficam os botões dos relatórios exportados dos dashboards de Inspeção, Observação, Plano de Ação e Termos de EPI/Hidrorepelente. Cada um aceita o arquivo como sai do dashboard, sem mexer nas colunas. Os de EPI e Hidrorepelente são só informativos: não mexem no IP e geram slides próprios de cada gerência na apresentação.', side: 'right' } },
+    { element: '#lista-wecheck', popover: { title: 'Relatórios dos dashboards', description: 'Aqui ficam os botões dos relatórios exportados dos dashboards de Inspeção, Observação e Plano de Ação. Cada um aceita o arquivo como sai do dashboard, sem mexer nas colunas.', side: 'right' } },
     { element: '#btn-obs', popover: { title: 'Passo 1 · Observação', description: 'Clique aqui e escolha o arquivo do <b>relatório de observações realizadas</b>.', side: 'left' } },
     { popover: { title: 'Passo 2 · Conferir a prévia', description: 'Abre uma janela com gerência, mês e indicador, com previsto e realizado.<br><br>✔ Confira se o mês é o que você filtrou.<br>⚠ Leia os avisos em amarelo: gerência não encontrada fica fora do IP.<br><br>Depois clique em <b>Confirmar</b>.' } },
     { element: '#btn-insp', popover: { title: 'Passo 3 · Inspeção', description: 'Repita com o arquivo do <b>relatório de inspeções</b>: escolher o arquivo, conferir a prévia e confirmar.', side: 'left' } },
@@ -7118,25 +7130,74 @@ const hbQuem=r=>((r.usuario||'').split(' ')[0]||'alguém').replace(/^(.)(.*)$/,(
   const imp=main.querySelector('section.painel'),ppt=hbEl('painel-ppt'),log=imp.querySelector('.log');
   const nav=document.createElement('nav');nav.className='hb-nav';nav.setAttribute('aria-label','Funções do Hub');
   nav.innerHTML=`<button data-v="fontes" class="on"><b>Atualizar o IP</b><small>Importar e apurar as fontes</small><span class="hb-badge" id="hb-badge"></span></button>
+   <button data-v="info"><b>Informações complementares</b><small>Dados informativos, fora do IP</small></button>
    <button data-v="apresentacao"><b>Apresentação semanal</b><small>Gerar o PowerPoint por gerência</small></button>
    <button data-v="historico"><b>Histórico</b><small>Quem atualizou o quê</small></button>`;
   const cont=document.createElement('div');cont.className='hb-cont';
   const vF=document.createElement('section');vF.id='hb-v-fontes';vF.className='hb-vista';
   vF.innerHTML=`<div class="hb-cab"><h2>Atualizar o IP</h2><p>Cada fonte alimenta indicadores do IP. Atualize as que estão desatualizadas antes de gerar a apresentação. Cada importação mostra uma prévia antes de gravar.</p></div><div id="hb-fontes"></div>`;
+  const vI=document.createElement('section');vI.id='hb-v-info';vI.className='hb-vista';vI.hidden=true;
+  vI.innerHTML=`<div class="hb-cab"><h2>Informações complementares</h2><p>Dados informativos que <b>não entram no cálculo do IP</b>. Eles geram slides próprios de cada gerência na apresentação semanal (dá para desmarcar na hora de gerar). Cada importação substitui os meses que vierem no arquivo.</p></div><div id="hb-info"></div><div id="hb-info-resumo"></div>`;
   const vA=document.createElement('section');vA.id='hb-v-apresentacao';vA.className='hb-vista';vA.hidden=true;vA.appendChild(ppt);
   const vH=document.createElement('section');vH.id='hb-v-historico';vH.className='hb-vista';vH.hidden=true;
   vH.innerHTML='<div class="hb-cab"><h2>Histórico</h2><p>Últimas atualizações feitas pelo Hub, de toda a equipe.</p></div>';vH.appendChild(log);
   imp.hidden=true;
-  cont.append(vF,vA,vH);main.append(nav,cont);
+  cont.append(vF,vI,vA,vH);main.append(nav,cont);
   nav.querySelectorAll('button').forEach(b=>b.onclick=()=>hbIr(b.dataset.v));
   document.querySelectorAll('.tour-menu,.btn-portal').forEach(e=>e.remove());
 })();
 function hbIr(v){hbVista=v;document.querySelectorAll('.hb-nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  ['fontes','apresentacao','historico'].forEach(x=>hbEl('hb-v-'+x).hidden=x!==v);if(v!=='fontes')hbFechar();window.scrollTo({top:0,behavior:'smooth'})}
+  ['fontes','info','apresentacao','historico'].forEach(x=>hbEl('hb-v-'+x).hidden=x!==v);if(v==='info')hbResumoInfo();if(v!=='fontes')hbFechar();window.scrollTo({top:0,behavior:'smooth'})}
+
+/* ---------- Informações complementares (EPI, hidrorepelente...) ---------- */
+let hbInfoTipo='EPI',hbInfoMes=null;
+function hbRenderInfo(){
+  const box=hbEl('hb-info');if(!box)return;
+  const E=Object.entries(IMPORTACOES).filter(([,c])=>c.grupo==='info');
+  box.innerHTML=`<div class="rg-wrap"><table class="rg-tbl"><thead><tr><th>Informação</th><th>Última atualização</th><th>Situação</th><th></th></tr></thead><tbody>${E.map(([k,c])=>{const e=hbEst(k),r=hbUlt[k];
+    return `<tr><td><b>${esc(c.titulo.replace(/\s*\(informativo\)/i,''))}</b><div class="rg-sub">Envia um arquivo .xlsx · relatório de termos de entrega</div></td>
+     <td><span class="hb-ult">${r?`${quandoTexto(r.criado_em)} por ${esc(hbQuem(r))}${r.meses?' · '+esc(resumoMeses(r.meses)):''}`:'<span class="rg-mut">—</span>'}</span></td>
+     <td><span class="rg-sit ${r?(e.k==='ok'?'ok':'atencao'):'atencao'}">${r?esc(e.t):'Ainda não importada'}</span></td>
+     <td class="rg-act"><button class="btn btn-sec" id="btn-${k}" onclick="document.getElementById(IMPORTACOES['${k}'].input).click()">Enviar arquivo</button></td></tr>`}).join('')}</tbody></table></div>`;
+  if(hbVista==='info')hbResumoInfo();
+}
+let _hbInfoSeq=0;
+async function hbResumoInfo(){
+  const box=hbEl('hb-info-resumo');if(!box)return;
+  if(!hbInfoMes){const d=new Date();hbInfoMes=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+  const seq=++_hbInfoSeq,tipo=hbInfoTipo,rot=TIPOS_TERMO[tipo].rotulo;
+  const topo=`<div class="hbi-bar"><h3>Resumo do mês</h3>
+    <div class="hbi-seg">${Object.entries(TIPOS_TERMO).map(([k,t])=>`<button class="${k===tipo?'on':''}" onclick="hbInfoTipo='${k}';hbResumoInfo()">${t.rotulo}</button>`).join('')}</div>
+    <label class="hbi-mes">Mês <input type="month" value="${hbInfoMes}" onchange="hbInfoMes=this.value;hbResumoInfo()"></label></div>`;
+  box.innerHTML=`<div class="rg-wrap hbi">${topo}<p class="rg-sub hbi-pad">Carregando...</p></div>`;
+  const linhas=[];
+  for(let de=0;;de+=1000){
+    const{data,error}=await sbSafe(()=>sb.from('epi_termos').select('gerencia_id,gerencia_txt,status,motivo_cat,gerencias(nome,unidades(nome))').eq('tipo',tipo).eq('mes',hbInfoMes).order('id').range(de,de+999));
+    if(seq!==_hbInfoSeq)return;
+    if(error){box.innerHTML=`<div class="rg-wrap hbi">${topo}<p class="rg-sub hbi-pad">Não consegui ler os termos: ${esc(error.message)}</p></div>`;return}
+    linhas.push(...(data||[]));if(!data||data.length<1000)break}
+  if(!linhas.length){box.innerHTML=`<div class="rg-wrap hbi">${topo}<p class="rg-sub hbi-pad">Nenhum termo de ${esc(rot)} importado para ${esc(mesCurto(hbInfoMes))}.</p></div>`;return}
+  const T={total:0,ACEITO:0,PENDENTE:0,REJEITADO:0},G={},M={};
+  linhas.forEach(t=>{const st=t.status==='ACEITO'||t.status==='REJEITADO'?t.status:'PENDENTE';T.total++;T[st]++;
+    const nome=t.gerencias?t.gerencias.nome+(t.gerencias.unidades&&!/[-–]\s*(JB|PB)$/.test(t.gerencias.nome)?' ('+t.gerencias.unidades.nome+')':''):(t.gerencia_txt||'—')+' · sem gerência no IP';
+    const g=G[nome]=G[nome]||{total:0,ACEITO:0,PENDENTE:0,REJEITADO:0};g.total++;g[st]++;
+    if(st==='REJEITADO')M[t.motivo_cat||'Outros']=(M[t.motivo_cat||'Outros']||0)+1});
+  const pct=(n,t)=>t?Math.round(n/t*100)+'%':'—';
+  const card=(n,r,c)=>`<div class="hbi-k ${c}"><b>${n}</b><small>${r}</small></div>`;
+  const gs=Object.entries(G).sort((a,b)=>b[1].REJEITADO-a[1].REJEITADO||b[1].PENDENTE-a[1].PENDENTE||a[0].localeCompare(b[0],'pt-BR'));
+  const ms=Object.entries(M).sort((a,b)=>b[1]-a[1]);
+  box.innerHTML=`<div class="rg-wrap hbi">${topo}
+   <div class="hbi-ks">${card(T.total,'Termos enviados','ne')}${card(T.ACEITO+' <span>'+pct(T.ACEITO,T.total)+'</span>','Aceitos','ok')}${card(T.PENDENTE,'Pendentes','at')}${card(T.REJEITADO,'Recusados','er')}</div>
+   ${ms.length?`<div class="hbi-mot"><span class="rg-sub">Motivos das recusas:</span> ${ms.map(([m,n])=>`<span class="hbi-chip">${esc(m)} <b>${n}</b></span>`).join('')}</div>`:''}
+   <table class="rg-tbl"><thead><tr><th>Gerência</th><th class="n">Termos</th><th class="n">Aceitos</th><th class="n">Pendentes</th><th class="n">Recusados</th><th class="n">% aceito</th></tr></thead><tbody>
+   ${gs.map(([n,g])=>`<tr><td>${esc(n)}</td><td class="n">${g.total}</td><td class="n">${g.ACEITO}</td><td class="n ${g.PENDENTE?'at':''}">${g.PENDENTE}</td><td class="n ${g.REJEITADO?'er':''}">${g.REJEITADO}</td><td class="n">${pct(g.ACEITO,g.total)}</td></tr>`).join('')}
+   </tbody></table></div>`;
+}
 
 /* ---------- lista de fontes ---------- */
 renderListaImportacoes=function(){
-  const E=Object.entries(IMPORTACOES);
+  hbRenderInfo();
+  const E=Object.entries(IMPORTACOES).filter(([,c])=>c.grupo!=='info');
   const grp={todos:()=>true,pend:([k])=>hbEst(k).k==='pend',ok:([k])=>hbEst(k).k==='ok',tela:([,c])=>!!c.acao};
   const cont=Object.fromEntries(Object.keys(grp).map(k=>[k,E.filter(grp[k]).length]));
   const bd=hbEl('hb-badge');if(bd){bd.textContent=cont.pend||'';bd.hidden=!cont.pend}
@@ -7196,13 +7257,14 @@ window.FLCFG={nomeSistema:'Hub de Integração',render:'renderListaImportacoes',
 
 const hbAbreLinha=()=>{if(hbVista!=='fontes')hbIr('fontes');if(!document.querySelector('#rg-panel.open')){const r=document.querySelector('#hb-fontes .rg-row');if(r)r.click()}};
 window.TOURCFG={id:'hub',depois:()=>{hbFechar();hbIr('fontes')},passos:[
- {titulo:'Bem-vindo ao Hub de Integração',texto:'O Hub junta as fontes que alimentam o IP e gera a apresentação semanal. São 10 passos rápidos.'},
- {sel:'.hb-nav',antes:()=>hbIr('fontes'),lado:'direita',titulo:'Menu por função',texto:'<b>Atualizar o IP</b> é o dia a dia. <b>Apresentação semanal</b> gera o PowerPoint. <b>Histórico</b> mostra quem atualizou o quê. O número vermelho diz quantas fontes precisam de atualização.'},
+ {titulo:'Bem-vindo ao Hub de Integração',texto:'O Hub junta as fontes que alimentam o IP e gera a apresentação semanal. São 11 passos rápidos.'},
+ {sel:'.hb-nav',antes:()=>hbIr('fontes'),lado:'direita',titulo:'Menu por função',texto:'<b>Atualizar o IP</b> é o dia a dia. <b>Informações complementares</b> guarda dados que não entram no IP. <b>Apresentação semanal</b> gera o PowerPoint. <b>Histórico</b> mostra quem atualizou o quê. O número vermelho diz quantas fontes precisam de atualização.'},
  {sel:'.fl-cards',titulo:'Os números são filtros',texto:'Clique em <b>Precisam atualizar</b> para ver só as fontes desatualizadas há mais de 7 dias ou que nunca foram atualizadas pelo Hub.'},
  {sel:'#hb-fontes .rg-tbl',titulo:'Uma linha por fonte',texto:'Separadas em <b>relatórios dos dashboards</b> (você envia o .xlsx) e <b>telas do portal</b> (o Hub lê sozinho). A coluna Última atualização mostra quando, quem e de que meses.'},
  {sel:'#hb-fontes .rg-quick',titulo:'Atualizar direto na linha',texto:'<b>Enviar arquivo</b> ou <b>Apurar</b>. Antes de gravar, o Hub sempre mostra uma prévia por gerência e mês para você conferir.'},
  {sel:'#rg-panel',antes:hbAbreLinha,lado:'esquerda',titulo:'Painel da fonte',texto:'Explica como a fonte entra no IP (colunas do arquivo ou regra da apuração) e mostra as últimas atualizações dela.'},
  {sel:'#rg-panel .fl-nav',antes:hbAbreLinha,lado:'esquerda',titulo:'Passe para a próxima',texto:'Use <b>↑ ↓</b> aqui ou no teclado. <b>Esc</b> fecha o painel.'},
+ {sel:'#hb-v-info',antes:()=>hbIr('info'),titulo:'Informações complementares',texto:'Termos de entrega de <b>EPI</b> e de <b>hidrorepelente</b>: não entram no cálculo do IP. Envie o relatório aqui e confira o resumo do mês por gerência (aceitos, pendentes, recusados e motivos). Eles viram slides próprios na apresentação.'},
  {sel:'#painel-ppt',antes:()=>hbIr('apresentacao'),titulo:'Apresentação semanal',texto:'Escolha safra, mês e diretoria, marque as gerências e gere um arquivo único ou um por gerência.'},
  {sel:'#hb-v-historico .log',antes:()=>hbIr('historico'),titulo:'Histórico',texto:'Todas as atualizações da equipe, e as mensagens desta sessão.'},
  {sel:'.ssma-shell .guia-btn',antes:()=>hbIr('fontes'),titulo:'Pronto!',texto:'Para rever este guia, clique em <b>Como usar</b>. O botão ao lado troca entre o tema claro e o escuro.'}]};
