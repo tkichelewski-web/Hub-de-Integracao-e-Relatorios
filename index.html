@@ -665,6 +665,8 @@ html[data-tema=escuro] .proto-bar{background:#44361B;border-color:#9D7226;color:
 <input type="file" id="input-importar-periodico"      accept=".xlsx,.xls,.csv" multiple hidden onchange="executarImportacao('exames_pl', event)">
 <input type="file" id="input-importar-treinamento"    accept=".xlsx,.xls,.csv" multiple hidden onchange="executarImportacao('trein', event)">
 <input type="file" id="input-importar-multas"         accept=".xlsx,.xls" hidden onchange="executarImportacao('multas', event)">
+<input type="file" id="input-importar-epi"            accept=".xlsx,.xls" multiple hidden onchange="executarImportacao('epi', event)">
+<input type="file" id="input-importar-hidro"          accept=".xlsx,.xls" multiple hidden onchange="executarImportacao('hidro', event)">
 
 <script>
 // ═════════════════════════════════════════════════════════════════
@@ -998,6 +1000,10 @@ const IMPORTACOES = {
             dica: 'Relatório do dashboard de Observação (Exportar dados → layout atual → .xlsx): UNIDADE, GERENCIA, SAFRA, MÊS, FREQUÊNCIA, PREVISTO, REALIZADO' },
   pa:     { grupo: 'wecheck', titulo: 'Plano de Ação',       input: 'input-importar-planilha-pa',    fn: 'importarPlanilhaWecheckPlanoAcao',
             dica: 'GERENCIA, UNIDADE2/UNIDADE, MES, ANO/SAFRA, Tipo de Plano de Ação' },
+  epi:    { grupo: 'wecheck', titulo: 'Termos de EPI (informativo)', input: 'input-importar-epi', fn: 'importarPlanilhaEPI',
+            dica: 'Relatório de termos de entrega de EPI (MATRICULA, NOME, Gerencia, SUPERVISAO, LOCAL, CARGO, data_envio, resposta, status). Não entra no IP: gera os slides de EPI da apresentação. Substitui os meses do arquivo' },
+  hidro:  { grupo: 'wecheck', titulo: 'Termos de Hidrorepelente (informativo)', input: 'input-importar-hidro', fn: 'importarPlanilhaHidro',
+            dica: 'Mesmo relatório do EPI, filtrado para o hidrorepelente (MATRICULA, NOME, Gerencia, SUPERVISAO, LOCAL, CARGO, data_envio, resposta, status). Não entra no IP: gera os slides de hidrorepelente da apresentação. Substitui os meses do arquivo' },
   simcrono: { grupo: 'outras', titulo: 'Simulados — Cronograma', acao: 'abrirApuracaoSimulados', botao: 'Apurar do cronograma',
             dica: 'Lê o Cronograma de Simulados (sem planilha). Por gerência × mês: previsto = simulados planejados que contemplam a gerência; realizado = baixados dentro do mês' },
   crono:  { grupo: 'outras',  titulo: 'Coaching Liderança — Cronograma', acao: 'abrirApuracaoCronograma', botao: 'Apurar do cronograma',
@@ -1063,6 +1069,151 @@ async function executarImportacao(chave, evento) {
   } finally {
     btn.disabled = false; btn.innerHTML = textoOriginal;
   }
+}
+
+// ═════════════════════════════════════════════════════════════════
+// TERMOS DE EPI (informativo) — importação do relatório exportado do dashboard
+// Colunas: MATRICULA, NOME, Gerencia, SUPERVISAO, LOCAL, CARGO, data_envio, resposta, status
+// Cada importação SUBSTITUI os termos dos meses que vierem no arquivo (o status muda com o tempo).
+// Não grava nada no IP: só alimenta os slides "termos de EPI" da apresentação.
+// ═════════════════════════════════════════════════════════════════
+function categoriaMotivoEPI(txt) {
+  const n = normaliza(txt).toLowerCase().replace(/\s+/g, ' ');
+  if (!n) return 'Sem motivo informado';
+  if (/tamanho|modelo|troca|numero errad|requisitad[oa] errad/.test(n)) return 'Tamanho/modelo errado';
+  if (/nao (fui|foi) eu|nao solicitei|nao pedi|nem pedi|sem autoriza|minha matricula|nao trabalho com|nao foi (eu|que)|nao fiz|outra pessoa|outro retirou|reconhec/.test(n)) return 'Não solicitou / outro retirou';
+  if (/somente|demais|\bso\b|apenas|faltou|parcial|em parte|o restante/.test(n)) return 'Recebeu parcial';
+  if (/ja assinei|assinei uma vez|duplicad/.test(n)) return 'Já assinou antes';
+  if (/assinar|aplicativo|\bapp\b|senha|em branco|aparecendo|visualiz/.test(n)) return 'Problema no termo/app';
+  if (/nao uso|nao (estou|tou) usando|nao quero|nao estou mais|ferias|afastad|nao utilizo/.test(n)) return 'Não usa / férias / mudou de função';
+  if (/receb|recib|pegu|pego|pegam|veio|chegou|entreg|nso/.test(n)) return 'Não recebeu';
+  return 'Outros';
+}
+
+function dataEnvioEPI(v) {
+  if (v == null || v === '') return null;
+  if (v instanceof Date && !isNaN(v)) return v;
+  if (typeof v === 'number') { // número de série do Excel (hora local)
+    const u = new Date(Math.round((v - 25569) * 86400000));
+    return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), u.getUTCHours(), u.getUTCMinutes(), u.getUTCSeconds());
+  }
+  const t = String(v).trim();
+  let m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/); // dd/mm/aaaa hh:mm
+  if (m) return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+  const d = new Date(t);
+  return isNaN(d) ? null : d;
+}
+const mesLocalEPI = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+
+const TIPOS_TERMO = { EPI: { rotulo: 'EPI', chave: 'epi' }, HIDROREPELENTE: { rotulo: 'Hidrorepelente', chave: 'hidro' } };
+window.importarPlanilhaEPI = evento => importarTermos(evento, 'EPI');
+window.importarPlanilhaHidro = evento => importarTermos(evento, 'HIDROREPELENTE');
+
+async function importarTermos(evento, tipo) {
+  const rot = TIPOS_TERMO[tipo].rotulo;
+  const arquivos = Array.from(evento.target.files || []);
+  if (!arquivos.length) return;
+  try {
+    const brutas = [];
+    for (const arq of arquivos) {
+      const wb = XLSX.read(new Uint8Array(await arq.arrayBuffer()), { type: 'array' }); // sem cellDates: a matrícula vem com formato de data no export
+      wb.SheetNames.forEach(aba => brutas.push(...XLSX.utils.sheet_to_json(wb.Sheets[aba], { defval: null })));
+    }
+
+    // Cadastros para achar a gerência do IP
+    const [{ data: gers }, { data: unids }] = await Promise.all([
+      sbSafe(() => sb.from('gerencias').select('id,nome,unidade_id').eq('ativo', true)),
+      sbSafe(() => sb.from('unidades').select('id,nome'))
+    ]);
+    // ATIVOS (unidade pela matrícula, para quem não tem (JB)/(PB) no LOCAL)
+    const uniPorMat = {};
+    for (let de = 0; ; de += 1000) {
+      const { data, error } = await sbSafe(() => sb.from('ativos').select('matricula,unidade').range(de, de + 999));
+      if (error || !data) break;
+      data.forEach(a => { uniPorMat[String(a.matricula).replace(/\D/g, '')] = SINONIMOS_UNIDADE[normaliza(a.unidade)] || a.unidade; });
+      if (data.length < 1000) break;
+    }
+    const idUnidade = nome => { const alvo = SINONIMOS_UNIDADE[normaliza(nome)] || nome; const u = (unids || []).find(x => normaliza(x.nome) === normaliza(alvo)); return u ? u.id : null; };
+    const acharGer = (gerTxt, uni) => {
+      const nome = ALIASES_GERENCIA[normaliza(gerTxt)] || gerTxt;
+      const base = normaliza(baseNomeGerencia(nome));
+      const cands = (gers || []).filter(g => normaliza(baseNomeGerencia(g.nome)) === base);
+      if (cands.length === 1) return cands[0].id;
+      const uId = idUnidade(uni);
+      const c = cands.filter(g => g.unidade_id === uId);
+      return c.length === 1 ? c[0].id : null;
+    };
+
+    const linhas = [], semGer = {}, ignoradas = [];
+    brutas.forEach(b => {
+      const l = linhaComChavesTrimadas(b);
+      const matBruta = campo(l, ['MATRICULA', 'MATRÍCULA', 'Matricula']);
+      const mat = (typeof matBruta === 'number' ? matBruta.toFixed(0) : String(matBruta || '')).replace(/\D/g, '');
+      const status = normaliza(campo(l, ['status', 'STATUS', 'Status']));
+      const dt = dataEnvioEPI(campo(l, ['data_envio', 'DATA_ENVIO', 'Data Envio', 'DATA ENVIO']));
+      if (!mat || !status || !dt) { ignoradas.push(l); return; }
+      const gerTxt = String(campo(l, ['Gerencia', 'GERENCIA', 'GERÊNCIA', 'Gerência']) || '').trim();
+      const local = String(campo(l, ['LOCAL', 'Local']) || '').trim();
+      const mUni = local.match(/\((JB|PB)\)\s*$/i);
+      const mGerUni = gerTxt.match(/-\s*(JB|PB)\s*$/i);
+      const uni = mUni ? mUni[1].toUpperCase() : (uniPorMat[mat] || (mGerUni ? mGerUni[1].toUpperCase() : null));
+      const gerId = acharGer(gerTxt, uni);
+      if (!gerId) semGer[gerTxt || '(sem gerência)'] = (semGer[gerTxt || '(sem gerência)'] || 0) + 1;
+      const resposta = String(campo(l, ['resposta', 'RESPOSTA', 'Resposta']) || '').trim() || null;
+      linhas.push({
+        tipo, mes: mesLocalEPI(dt), data_envio: dt.toISOString(), matricula: mat,
+        nome: String(campo(l, ['NOME', 'Nome']) || '').trim(), cargo: String(campo(l, ['CARGO', 'Cargo']) || '').trim(),
+        gerencia_txt: gerTxt, supervisao: String(campo(l, ['SUPERVISAO', 'SUPERVISÃO', 'Supervisão']) || '').trim(),
+        local, unidade: uni, gerencia_id: gerId, status, resposta,
+        motivo_cat: status === 'REJEITADO' ? categoriaMotivoEPI(resposta) : null
+      });
+    });
+    if (!linhas.length) { alert('Não encontrei termos válidos. Confira as colunas MATRICULA, Gerencia, data_envio e status.'); return; }
+
+    // Prévia
+    const meses = [...new Set(linhas.map(l => l.mes))].sort();
+    const cont = st => linhas.filter(l => l.status === st).length;
+    const nGer = new Set(linhas.filter(l => l.gerencia_id).map(l => l.gerencia_id)).size;
+    const txtSem = Object.entries(semGer).map(([k, v]) => `   • ${k}: ${v}`).join('\n');
+    const msg = `Termos de ${rot} — ${linhas.length} termo(s) de ${meses.map(mesCurto).join(', ')}\n\n` +
+      `Aceitos: ${cont('ACEITO')}   |   Pendentes: ${cont('PENDENTE')}   |   Recusados: ${cont('REJEITADO')}\n` +
+      `${nGer} gerência(s) do IP encontradas.\n` +
+      (txtSem ? `\nSem gerência no IP (ficam fora dos slides):\n${txtSem}\n` : '') +
+      `\nGravar? Os termos de ${rot} já importados de ${meses.map(mesCurto).join(", ")} serão substituídos por este arquivo.`;
+    if (!confirm(msg)) { registrarLog('info', 'Termos de ' + rot, 'importação cancelada'); return; }
+
+    // Grava: apaga os meses do arquivo e insere de novo
+    const eu = await quemSou();
+    const { error: eDel } = await sbSafe(() => sb.from('epi_termos').delete().eq('tipo', tipo).in('mes', meses));
+    if (eDel) throw new Error('Não consegui limpar os termos anteriores: ' + eDel.message);
+    for (let i = 0; i < linhas.length; i += 500) {
+      const lote = linhas.slice(i, i + 500).map(l => ({ ...l, importado_por: eu.nome }));
+      const { error } = await sbSafe(() => sb.from('epi_termos').insert(lote));
+      if (error) throw new Error('Falha ao gravar os termos: ' + error.message);
+    }
+    _gravacao = { meses: new Set(meses), gers: new Set(linhas.filter(l => l.gerencia_id).map(l => l.gerencia_id)) };
+    onPeriodoLancarChange();
+  } catch (e) {
+    console.error(e);
+    alert('Erro ao importar os termos de ' + rot + ': ' + (e.message || e));
+    throw e;
+  } finally {
+    if (evento.target) evento.target.value = '';
+  }
+}
+
+// Resumo de uma lista de termos (usado na apresentação e no filtro por setor)
+function resumoEPI(rows) {
+  if (!rows || !rows.length) return null;
+  const r = { total: rows.length, aceito: 0, pendente: 0, recusado: 0, motivos: {}, lista: [] };
+  rows.forEach(t => {
+    if (t.status === 'ACEITO') { r.aceito++; return; }
+    if (t.status === 'REJEITADO') { r.recusado++; r.motivos[t.motivo_cat || 'Outros'] = (r.motivos[t.motivo_cat || 'Outros'] || 0) + 1; }
+    else r.pendente++;
+    r.lista.push(t);
+  });
+  r.linhas = rows;
+  return r;
 }
 
 // As funções originais chamam onPeriodoLancarChange() depois de gravar com sucesso.
@@ -1329,7 +1480,9 @@ function separarPorSetor(dados) {
       ...g,
       gerNome: `${g.gerNome} — ${st}`,
       setor: st,
-      pendencias: g.pendencias.filter(p => setorDaPessoa(p) === st)
+      pendencias: g.pendencias.filter(p => setorDaPessoa(p) === st),
+      epi: g.epi ? resumoEPI(g.epi.linhas.filter(t => rotSetor(t.supervisao) === st)) : null,
+      hidro: g.hidro ? resumoEPI(g.hidro.linhas.filter(t => rotSetor(t.supervisao) === st)) : null
     }));
   });
   return saida;
@@ -1495,6 +1648,22 @@ async function coletarDadosApresentacao(safraId, mes, dirId, gerIds) {
     });
   }
 
+  // Termos de EPI do mês (informativo — tabela epi_termos, importada no Hub)
+  progresso(19.5, 'Buscando termos de EPI e hidrorepelente...');
+  const epiPorGer = {}, hidroPorGer = {};
+  {
+    const gerIdsLista = lista.map(l => l.gerencia_id);
+    for (let de = 0; ; de += 1000) {
+      const { data, error: eEpi } = await sbSafe(() => sb.from('epi_termos')
+        .select('tipo,gerencia_id,matricula,nome,cargo,supervisao,data_envio,status,resposta,motivo_cat')
+        .eq('mes', mes).in('gerencia_id', gerIdsLista.length ? gerIdsLista : [-1])
+        .order('id').range(de, de + 999));
+      if (eEpi) { console.warn('Termos de EPI não carregados:', eEpi.message); break; }
+      (data || []).forEach(t => { const alvo = t.tipo === 'HIDROREPELENTE' ? hidroPorGer : epiPorGer; (alvo[t.gerencia_id] = alvo[t.gerencia_id] || []).push(t); });
+      if (!data || data.length < 1000) break;
+    }
+  }
+
   // Pesos por gerência/safra (ind_gerencia_safra) — mesma função do sistema principal
   const indsPorGer = {};
   for (let i = 0; i < lista.length; i++) {
@@ -1572,7 +1741,9 @@ async function coletarDadosApresentacao(safraId, mes, dirId, gerIds) {
         (/ATRAS/.test(normaliza(b.status)) - /ATRAS/.test(normaliza(a.status))) ||
         a.indicador.localeCompare(b.indicador, 'pt-BR') || a.nome.localeCompare(b.nome, 'pt-BR')),
       pgTabela: linhas.reduce((s, r) => s + r.contrib, 0),
-      coaching: coachPorGer[l.gerencia_id] || null
+      coaching: coachPorGer[l.gerencia_id] || null,
+      epi: resumoEPI(epiPorGer[l.gerencia_id]),
+      hidro: resumoEPI(hidroPorGer[l.gerencia_id])
     };
   });
 }
@@ -1825,6 +1996,127 @@ function slidesCoachingSemestre(pptx, g, info) {
   }
 }
 
+// ═════════════════════════════════════════════════════════════════
+// TERMOS DE EPI — slides informativos (não compõem o IP)
+// g.epi = { total, aceito, pendente, recusado, motivos: {categoria: n}, lista: [...], importadoEm }
+// ═════════════════════════════════════════════════════════════════
+const EPI_COR = { aceito: '07583C', pendente: 'FDB952', recusado: 'DF4636' };
+const EPI_COLW = [0.95, 2.85, 2.05, 0.95, 1.75, 3.78];   // soma 12,33 pol
+const EPI_TOPO = 1.65, EPI_LIMITE = 6.9;
+const epiPct = (n, t) => t ? Math.round(n / t * 100) + '%' : '0%';
+const epiData = iso => { const d = String(iso || '').slice(0, 10).split('-'); return d.length === 3 ? d[2] + '/' + d[1] : ''; };
+
+// Barras horizontais desenhadas (rótulo | barra | valor)
+function epiBarras(pptx, s, x, y, w, titulo, itens, total, vazio) {
+  s.addText(titulo, { x, y, w, h: 0.3, fontFace: FONTE, fontSize: 12, bold: true, color: COR.verde, margin: 0 });
+  s.addShape(pptx.ShapeType.rect, { x, y: y + 0.33, w, h: 0.02, fill: { color: COR.linha }, line: { color: COR.linha } });
+  if (!itens.length) {
+    s.addText(vazio, { x, y: y + 0.6, w, h: 0.5, fontFace: FONTE, fontSize: 11, color: COR.muted, italic: true, margin: 0 });
+    return;
+  }
+  const max = Math.max(...itens.map(i => i.n), 1);
+  const rotW = 2.35, valW = 1.05, barMax = w - rotW - valW - 0.1;
+  const passo = Math.min(0.85, 4.0 / itens.length);
+  itens.forEach((it, k) => {
+    const yy = y + 0.6 + k * passo, hb = Math.min(0.5, passo - 0.18);
+    s.addText(it.rotulo, { x, y: yy, w: rotW - 0.1, h: hb, fontFace: FONTE, fontSize: 11, color: COR.tinta, margin: 0, valign: 'middle', fit: 'shrink' });
+    s.addShape(pptx.ShapeType.rect, { x: x + rotW, y: yy, w: barMax, h: hb, fill: { color: COR.zebra }, line: { color: COR.zebra } });
+    const bw = Math.max(0.04, barMax * it.n / max);
+    s.addShape(pptx.ShapeType.rect, { x: x + rotW, y: yy, w: bw, h: hb, fill: { color: it.cor }, line: { color: it.cor } });
+    s.addText([{ text: String(it.n), options: { bold: true, color: COR.tinta } }, { text: '  ' + epiPct(it.n, total), options: { color: COR.muted, fontSize: 9 } }],
+      { x: x + rotW + barMax + 0.1, y: yy, w: valW, h: hb, fontFace: FONTE, fontSize: 11, margin: 0, valign: 'middle' });
+  });
+}
+
+function slidesEPI(pptx, g, info, tipo) {
+  const rot = TIPOS_TERMO[tipo || 'EPI'].rotulo;
+  const e = g[TIPOS_TERMO[tipo || 'EPI'].chave];
+  if (!e || !e.total) return;
+  const s = pptx.addSlide();
+  cabecalhoGerencia(pptx, s, { ...g, gerNome: g.gerNome + ' — termos de ' + rot }, info, false);
+  s.addText([
+    { text: `${e.total} termo(s) de entrega de ${rot} enviados em ${String(info.mesNome || '').toLowerCase()}`, options: { bold: true, color: COR.verde } },
+    { text: `   |   ${e.aceito} aceito(s) (${epiPct(e.aceito, e.total)})   |   ${e.pendente} pendente(s)   |   ${e.recusado} recusado(s)`, options: { color: COR.muted } }
+  ], { x: 0.5, y: 1.22, w: 12.33, h: 0.35, fontFace: FONTE, fontSize: 12, margin: 0, valign: 'middle' });
+
+  epiBarras(pptx, s, 0.5, 1.85, 5.7, `Situação dos ${e.total} termos`, [
+    { rotulo: 'Aceitos', n: e.aceito, cor: EPI_COR.aceito },
+    { rotulo: 'Pendentes', n: e.pendente, cor: EPI_COR.pendente },
+    { rotulo: 'Recusados', n: e.recusado, cor: EPI_COR.recusado }
+  ], e.total, '');
+
+  const motivos = Object.entries(e.motivos || {}).sort((a, b) => b[1] - a[1]).map(([rotulo, n]) => ({ rotulo, n, cor: EPI_COR.recusado }));
+  epiBarras(pptx, s, 6.85, 1.85, 5.98, `Motivos das ${e.recusado} recusas`, motivos, e.recusado, 'Nenhuma recusa no mês.');
+
+  s.addText('Informativo: não compõe o Índice de Prevenção. Termos pendentes = colaborador ainda não assinou o recebimento; recusados = colaborador não confirmou o recebimento (motivo informado por ele, agrupado por tema).',
+    { x: 0.5, y: 6.45, w: 12.33, h: 0.45, fontFace: FONTE, fontSize: 9, italic: true, color: COR.muted, margin: 0, valign: 'top' });
+
+  // ── Lista: uma linha por colaborador (o hidrorepelente é enviado toda semana) — recusados primeiro ──
+  const porPessoa = {};
+  (e.lista || []).forEach(t => {
+    const k = t.matricula || t.nome;
+    const P = porPessoa[k] = porPessoa[k] || { nome: t.nome, cargo: t.cargo, matricula: t.matricula, rec: [], pend: [] };
+    (t.status === 'REJEITADO' ? P.rec : P.pend).push(t);
+  });
+  const lista = Object.values(porPessoa).map(P => {
+    P.rec.sort((a, b) => String(b.data_envio).localeCompare(String(a.data_envio)));
+    P.pend.sort((a, b) => String(a.data_envio).localeCompare(String(b.data_envio)));
+    P.status = P.rec.length ? 'REJEITADO' : 'PENDENTE';
+    const datas = arr => arr.map(t => epiData(t.data_envio)).sort().join(', ');
+    P.termos = [P.rec.length ? `${P.rec.length} recusado(s): ${datas(P.rec)}` : '', P.pend.length ? `${P.pend.length} pendente(s): ${datas(P.pend)}` : ''].filter(Boolean).join('\n');
+    P.cats = [...new Set(P.rec.map(t => t.motivo_cat || 'Outros'))].join(' · ');
+    const ult = P.rec.find(t => t.resposta);
+    P.resposta = ult ? String(ult.resposta).replace(/\s+/g, ' ').trim() : '';
+    return P;
+  }).sort((a, b) => (a.status === 'REJEITADO' ? 0 : 1) - (b.status === 'REJEITADO' ? 0 : 1) || b.rec.length - a.rec.length || String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
+  if (!lista.length) return;
+  const nRecPess = lista.filter(P => P.status === 'REJEITADO').length, nPendPess = lista.length - nRecPess;
+  const textoMotivo = P => P.status === 'REJEITADO' ? (P.cats + (P.resposta ? '\n"' + P.resposta + '"' : '')) : 'Aguardando assinatura';
+  const altura = P => {
+    let linhas = 1;
+    ['', P.nome, P.cargo, P.matricula, P.termos, textoMotivo(P)].forEach((t, i) => {
+      const porLinha = Math.max(8, Math.floor((EPI_COLW[i] - 0.17) * 18));
+      const n = String(t || '').split('\n').reduce((sm, parte) => sm + Math.max(1, Math.ceil(parte.length / porLinha)), 0);
+      if (n > linhas) linhas = n;
+    });
+    return Math.max(0.26, linhas * 0.14 + 0.08);
+  };
+  const paginas = []; let atual = [], usada = 0; const disp = EPI_LIMITE - EPI_TOPO - 0.3;
+  lista.forEach(p => { const h = altura(p); if (atual.length && usada + h > disp) { paginas.push(atual); atual = []; usada = 0; } atual.push({ p, h }); usada += h; });
+  if (atual.length) paginas.push(atual);
+
+  paginas.forEach((pag, nPag) => {
+    const s2 = pptx.addSlide();
+    cabecalhoGerencia(pptx, s2, { ...g, gerNome: g.gerNome + (nPag > 0 ? ' — ' + rot + ' (continuação)' : ' — ' + rot + ' recusados e pendentes') }, info, false);
+    s2.addText([
+      { text: `${nRecPess} colaborador(es) com recusa (${e.recusado} termo(s))`, options: { bold: true, color: EPI_COR.recusado } },
+      { text: `   |   ${nPendPess} só com termo pendente de assinatura` + (paginas.length > 1 ? `   |   página ${nPag + 1} de ${paginas.length}` : ''), options: { color: COR.muted } }
+    ], { x: 0.5, y: 1.22, w: 12.33, h: 0.35, fontFace: FONTE, fontSize: 12, margin: 0, valign: 'middle' });
+    const hdr = (t, al) => ({ text: t, options: { bold: true, color: 'FFFFFF', fill: { color: COR.verde }, align: al || 'left' } });
+    const rows = [[hdr('Situação', 'center'), hdr('Colaborador'), hdr('Cargo'), hdr('Matrícula'), hdr('Termos (envio)'), hdr('Motivo da recusa')]];
+    pag.forEach(({ p }, k) => {
+      const fill = { color: k % 2 ? COR.zebra : 'FFFFFF' };
+      const rec = p.status === 'REJEITADO';
+      rows.push([
+        { text: rec ? 'Recusado' : 'Pendente', options: { fill, bold: true, align: 'center', color: rec ? EPI_COR.recusado : 'B7860B' } },
+        { text: p.nome || '—', options: { fill } },
+        { text: p.cargo || '—', options: { fill, color: COR.muted } },
+        { text: p.matricula || '—', options: { fill } },
+        { text: p.termos, options: { fill, color: COR.muted, fontSize: 7.5 } },
+        { text: rec
+            ? [{ text: p.cats, options: { bold: true, breakLine: !!p.resposta } }].concat(p.resposta ? [{ text: '"' + p.resposta + '"', options: { color: COR.muted, italic: true, fontSize: 7.5 } }] : [])
+            : 'Aguardando assinatura',
+          options: { fill, color: rec ? COR.tinta : COR.muted } }
+      ]);
+    });
+    s2.addTable(rows, {
+      x: 0.5, y: EPI_TOPO, w: 12.33, colW: EPI_COLW, rowH: [0.3, ...pag.map(x => x.h)],
+      fontFace: FONTE, fontSize: 8.5, color: COR.tinta, valign: 'middle', autoPage: false,
+      border: { type: 'solid', pt: 0.5, color: COR.linha }, margin: [2, 6, 2, 6]
+    });
+  });
+}
+
 function slidesGerencia(pptx, g, info) {
   const paginas = [];
   for (let i = 0; i < g.linhas.length; i += LINHAS_POR_SLIDE) paginas.push(g.linhas.slice(i, i + LINHAS_POR_SLIDE));
@@ -1854,6 +2146,8 @@ function slidesGerencia(pptx, g, info) {
 
   slidesPendencias(pptx, g, info);
   slidesCoachingSemestre(pptx, g, info);
+  slidesEPI(pptx, g, info, 'EPI');
+  slidesEPI(pptx, g, info, 'HIDROREPELENTE');
 }
 
 function novoPptx(titulo) {
@@ -6748,7 +7042,7 @@ async function importarPlanilhaTreinamento(evento) {
 const TOURS = {
   importar: [
     { popover: { title: 'Importar Observação e Inspeção', description: 'Traga para o IP os relatórios do dashboard sempre que for atualizar, normalmente toda semana.<br><br><b>No dashboard:</b> filtre a safra e o mês → passe o mouse na tabela → <b>⋯</b> → <b>Exportar dados</b> → <b>Dados com layout atual</b> → <b>.xlsx</b>. Faça isso no relatório de Observação e no de Inspeção.' } },
-    { element: '#lista-wecheck', popover: { title: 'Relatórios dos dashboards', description: 'Aqui ficam os botões dos relatórios exportados dos dashboards de Inspeção, Observação e Plano de Ação. Cada um aceita o arquivo como sai do dashboard, sem mexer nas colunas.', side: 'right' } },
+    { element: '#lista-wecheck', popover: { title: 'Relatórios dos dashboards', description: 'Aqui ficam os botões dos relatórios exportados dos dashboards de Inspeção, Observação, Plano de Ação e Termos de EPI/Hidrorepelente. Cada um aceita o arquivo como sai do dashboard, sem mexer nas colunas. Os de EPI e Hidrorepelente são só informativos: não mexem no IP e geram slides próprios de cada gerência na apresentação.', side: 'right' } },
     { element: '#btn-obs', popover: { title: 'Passo 1 · Observação', description: 'Clique aqui e escolha o arquivo do <b>relatório de observações realizadas</b>.', side: 'left' } },
     { popover: { title: 'Passo 2 · Conferir a prévia', description: 'Abre uma janela com gerência, mês e indicador, com previsto e realizado.<br><br>✔ Confira se o mês é o que você filtrou.<br>⚠ Leia os avisos em amarelo: gerência não encontrada fica fora do IP.<br><br>Depois clique em <b>Confirmar</b>.' } },
     { element: '#btn-insp', popover: { title: 'Passo 3 · Inspeção', description: 'Repita com o arquivo do <b>relatório de inspeções</b>: escolher o arquivo, conferir a prévia e confirmar.', side: 'left' } },
