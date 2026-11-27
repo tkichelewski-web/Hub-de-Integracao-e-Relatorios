@@ -662,7 +662,7 @@ html[data-tema=escuro] .proto-bar{background:#44361B;border-color:#9D7226;color:
 <input type="file" id="input-importar-planilha-sim"   accept=".xlsx,.xls,.csv" multiple hidden onchange="executarImportacao('sim', event)">
 <input type="file" id="input-importar-planilha-coach" accept=".xlsx,.xls,.csv" multiple hidden onchange="executarImportacao('coach', event)">
 <input type="file" id="input-importar-fechamento"     accept=".xlsx,.xls"      hidden onchange="executarImportacao('fech', event)">
-<input type="file" id="input-importar-periodico"      accept=".xlsx,.xls,.csv" multiple hidden onchange="executarImportacao('exames', event)">
+<input type="file" id="input-importar-periodico"      accept=".xlsx,.xls,.csv" multiple hidden onchange="executarImportacao('exames_pl', event)">
 <input type="file" id="input-importar-treinamento"    accept=".xlsx,.xls,.csv" multiple hidden onchange="executarImportacao('trein', event)">
 <input type="file" id="input-importar-multas"         accept=".xlsx,.xls" hidden onchange="executarImportacao('multas', event)">
 
@@ -1008,8 +1008,10 @@ const IMPORTACOES = {
             dica: 'Lê as importações da planilha do Ius Natura (tela Requisitos Legais). Atendidos = atendidos × requisitos aplicáveis; Não avaliados = avaliados × total. Mês sem importação = 0 de 0' },
   cr:     { grupo: 'outras',  titulo: 'Comitês — Reuniões', acao: 'abrirApuracaoCR', botao: 'Apurar reuniões',
             dica: 'Lê o cronograma da tela Comitês. Mês planejado = 1 previsto; realizado se a reunião foi feita até o fim do mês. Mês sem reunião = 0 de 0' },
-  exames: { grupo: 'outras',  titulo: 'Exames Periódicos',   input: 'input-importar-periodico',      fn: 'importarPlanilhaExamesPeriodicos',
-            dica: 'GERENCIA, Mes Nome, Safra, Total Previsto Inicial, Total Realizado' },
+  exames: { grupo: 'outras',  titulo: 'Exames Periódicos', acao: 'abrirApuracaoExames', botao: 'Apurar do painel',
+            dica: 'Lê o painel de Exames Periódicos (atualizado da Senior 4x por dia, sem planilha). Por gerência × mês: previsto = Total Previsto Inicial; realizado = Total Realizado' },
+  exames_pl: { grupo: 'outras', titulo: 'Exames Periódicos (planilha)', input: 'input-importar-periodico', fn: 'importarPlanilhaExamesPeriodicos',
+            dica: 'Alternativa manual: planilha exportada do Power BI (GERENCIA, Mes Nome, Safra, Total Previsto Inicial, Total Realizado)' },
   emerg:  { grupo: 'outras',  titulo: 'Equipamentos de Emergência', acao: 'abrirApuracaoEM', botao: 'Apurar avaliações',
             dica: 'Lê a tela Equipamentos de Emergência. Previsto = equipamentos vencendo no mês; realizado = operacionais ou com OS aberta. Nada vencendo = 0 de 0' },
   acid:   { grupo: 'outras',  titulo: 'Investigação de Acidentes', acao: 'abrirApuracaoAC', botao: 'Apurar investigações',
@@ -6437,6 +6439,21 @@ async function importarPlanilhaExamesPeriodicos(evento) {
       return;
     }
 
+    const nomeResumo = arquivos.length === 1 ? arquivos[0].name : arquivos.length + ' arquivos selecionados';
+    await prepararGravacaoExames(listaGrupos, nomeResumo);
+  } catch (err) {
+    console.error(err);
+    alert('Erro ao ler a(s) planilha(s): ' + err.message +
+      '\nConfira se a planilha tem as colunas GERENCIA, "Mes Nome", Safra, "Total Previsto Inicial", "Total Realizado".');
+  } finally {
+    evento.target.value = '';
+  }
+}
+
+// Casa cada grupo (gerência × unidade × mês) com a gerência do sistema, junta os grupos
+// que caem na MESMA gerência e mês (ex.: gerência única JB/PB que veio separada por
+// unidade) e abre a prévia. Usada pela planilha e pela apuração direto do painel.
+async function prepararGravacaoExames(listaGrupos, nomeResumo) {
     const [{ data: gers }, { data: unids }, { data: inds }] = await Promise.all([
       sb.from('gerencias').select('id,nome,unidade_id').eq('ativo', true),
       sb.from('unidades').select('id,nome'),
@@ -6491,14 +6508,99 @@ async function importarPlanilhaExamesPeriodicos(evento) {
     }
     if (!prontos.length) { alert('Nenhum grupo pôde ser importado.'); return; }
 
-    const nomeResumo = arquivos.length === 1 ? arquivos[0].name : arquivos.length + ' arquivos selecionados';
-    await mostrarPreviaImportacaoV2(prontos, nomeResumo);
-  } catch (err) {
-    console.error(err);
-    alert('Erro ao ler a(s) planilha(s): ' + err.message +
-      '\nConfira se a planilha tem as colunas GERENCIA, "Mes Nome", Safra, "Total Previsto Inicial", "Total Realizado".');
+    // junta grupos da mesma gerência/mês/safra (senão o mesmo indicador seria gravado duas vezes)
+    const juntos = {};
+    prontos.forEach(g => {
+      const k = g.gerId + '|' + g.mes + '|' + g.safraTxt;
+      if (!juntos[k]) juntos[k] = { ...g, pessoas: [...(g.pessoas || [])] };
+      else { juntos[k].previsto += g.previsto; juntos[k].realizado += g.realizado; juntos[k].pessoas.push(...(g.pessoas || [])); }
+    });
+    const lista = Object.values(juntos).sort((a, b) => (a.mes < b.mes ? -1 : a.mes > b.mes ? 1 : a.gerNome.localeCompare(b.gerNome, 'pt-BR')));
+    await mostrarPreviaImportacaoV2(lista, nomeResumo);
+}
+
+// ===== Exames Periódicos direto do painel (sem planilha) =====
+// O painel de Exames Periódicos (tkichelewski-web.github.io/exames) é atualizado da Senior
+// pelo Power BI 4x por dia e publica as linhas na tabela exames_snapshot (só usuário logado lê).
+// Linha: [unidade, diretoria, gerencia, matricula, nome, safra "26/27", ano, mes, previsto, realizado, situacao]
+function abrirApuracaoExames() {
+  _importAtual = 'exames';
+  _gravacao = { meses: new Set(), gers: new Set() };
+  const hojeMes = new Date().toISOString().substring(0, 7);
+  const ov = document.createElement('div');
+  ov.id = 'overlay-exames';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
+  ov.innerHTML = `
+    <div style="background:#fff;border-radius:10px;max-width:560px;width:94%;padding:24px;">
+      <h3 style="margin:0 0 4px;color:#07583C">Exames Periódicos — apurar do painel</h3>
+      <p style="color:#666;font-size:13px;margin:0 0 14px;line-height:1.5">
+        Lê os exames clínicos periódicos do painel (Senior via Power BI, sem planilha) e grava o indicador
+        <b>${NOME_IND_EXAME_PERIODICO}</b> por gerência e mês. Nada é salvo antes de você confirmar na prévia.
+      </p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+        <div><label style="display:block;font-size:12px;color:#666;margin-bottom:4px">Safra</label>
+          <select id="ex-safra" style="padding:8px;border-radius:6px;border:1px solid #ccc;min-width:150px">
+            ${safrasData.map(s => `<option value="${s.id}">${s.nome}</option>`).join('')}
+          </select></div>
+        <div><label style="display:block;font-size:12px;color:#666;margin-bottom:4px">Mês</label>
+          <select id="ex-mes" style="padding:8px;border-radius:6px;border:1px solid #ccc;min-width:190px"></select></div>
+      </div>
+      <div style="text-align:right;margin-top:18px">
+        <button onclick="document.getElementById('overlay-exames').remove()" style="padding:8px 16px;border-radius:6px;border:1px solid #ccc;background:#fff;cursor:pointer;margin-right:8px">Cancelar</button>
+        <button id="ex-btn" onclick="carregarPreviaExames()" style="padding:8px 16px;border-radius:6px;border:none;background:#07583C;color:#fff;cursor:pointer">Carregar prévia</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  const selS = document.getElementById('ex-safra'), selM = document.getElementById('ex-mes');
+  const montarMeses = () => {
+    const safra = safrasData.find(s => s.id === parseInt(selS.value, 10));
+    const meses = getMesesSafra(safra).filter(m => m.val <= hojeMes);
+    selM.innerHTML = meses.map(m => `<option value="${m.val}">${m.nome}</option>`).join('') +
+      (meses.length ? '<option value="todos">Todos até o mês atual</option>' : '');
+    const atual = meses.find(m => m.val === hojeMes);
+    selM.value = atual ? atual.val : (meses.length ? meses[meses.length - 1].val : '');
+  };
+  selS.onchange = montarMeses; montarMeses();
+}
+
+async function carregarPreviaExames() {
+  const btn = document.getElementById('ex-btn');
+  const safra = safrasData.find(s => s.id === parseInt(document.getElementById('ex-safra').value, 10));
+  const mesSel = document.getElementById('ex-mes').value;
+  if (!safra || !mesSel) { alert('Escolha a safra e o mês.'); return; }
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Lendo o painel...';
+  try {
+    const { data, error } = await sbSafe(() => sb.from('exames_snapshot').select('atualizado,linhas').eq('id', 1).maybeSingle());
+    if (error) throw new Error('exames_snapshot: ' + error.message);
+    if (!data) throw new Error('o painel de exames ainda não publicou dados (ou seu usuário não tem acesso).');
+    const safraCurta = String(safra.ano_ini).slice(2) + '/' + String(safra.ano_fim).slice(2);
+    const safraTxt = safra.ano_ini + '/' + safra.ano_fim;
+    const hojeMes = new Date().toISOString().substring(0, 7);
+    const grupos = {};
+    (data.linhas || []).forEach(l => {
+      const un = l[0], ger = l[2], nome = l[4], sf = l[5], ano = l[6], mesNum = l[7], prev = l[8], real = l[9], sit = l[10];
+      if (sf !== safraCurta) return;
+      const mes = ano + '-' + String(mesNum).padStart(2, '0');
+      if (mesSel === 'todos' ? mes > hojeMes : mes !== mesSel) return;
+      const gerNome = (ger || '').toString().trim();
+      if (!gerNome) return;
+      const k = gerNome + '|' + un + '|' + mes;
+      if (!grupos[k]) grupos[k] = { gerNome, unidadeNome: un || '', mes, safraTxt, nomeIndicador: NOME_IND_EXAME_PERIODICO, previsto: 0, realizado: 0, pessoas: [] };
+      grupos[k].previsto += prev || 0;
+      grupos[k].realizado += real || 0;
+      grupos[k].pessoas.push({ nome: nome || '', cargo: '', matricula: '', status: sit || '' });
+    });
+    const lista = Object.values(grupos);
+    if (!lista.length) { alert('O painel não tem exames para ' + (mesSel === 'todos' ? 'a safra ' + safra.nome : mesSel) + '.'); return; }
+    const quando = new Date(data.atualizado).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    registrarLog('info', 'Exames Periódicos', 'lido do painel (dados de ' + quando + ')');
+    document.getElementById('overlay-exames').remove();
+    await prepararGravacaoExames(lista, 'painel de Exames (dados de ' + quando + ')');
+  } catch (e) {
+    alert('Não foi possível ler o painel de exames: ' + (e.message || e));
+    registrarLog('erro', 'Exames Periódicos', e.message || String(e));
   } finally {
-    evento.target.value = '';
+    if (document.getElementById('ex-btn')) { btn.disabled = false; btn.textContent = 'Carregar prévia'; }
   }
 }
 
