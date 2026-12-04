@@ -1018,7 +1018,7 @@ const IMPORTACOES = {
   multas: { grupo: 'outras',  titulo: 'Multas de Trânsito', input: 'input-importar-multas', fn: 'importarBaseMultasIP',
             dica: 'Base_Multas_IP.xlsx do Tratamento de Multas (Gerência, Unidade, Mês, IP). Previsto = 0; realizado = multas com IP = SIM. Sem multa = 0 de 0' },
   rsv:    { grupo: 'outras',  titulo: 'Regras que Salvam Vidas', input: 'input-importar-rsv', fn: 'importarRegrasSalvamVidas',
-            dica: 'Exportação da lista REGISTRO 8 REGRAS QUE SALVAM VIDAS (SharePoint → Exportar → CSV). Previsto = quebras do mês (últimos 7 dias vão p/ o mês seguinte); realizado = com medida aplicada. Bônus: liderança da mesma gerência, +1 até 5' },
+            dica: 'Base_RSV_IP.xlsx (base tratada) ou a exportação da lista REGISTRO 8 REGRAS QUE SALVAM VIDAS. Previsto = quebras do mês (últimos 7 dias vão p/ o mês seguinte); realizado = com medida aplicada. Bônus: liderança da mesma gerência, +1 até 5, só sem acidente/incidente no mês' },
   trein:  { grupo: 'outras',  titulo: 'Matriz de Treinamento', input: 'input-importar-treinamento',  fn: 'importarPlanilhaTreinamento',
             dica: 'UNIDADE, GERÊNCIA, MÊS, SAFRA, PREVISTO, REALIZADO' },
 };
@@ -5536,6 +5536,7 @@ function escolherMesesMultas(meses) {
 // Bônus (lancamentos.regras_salvas, +1 ponto cada, máx. 5 no mês):
 //   quebra com medida aplicada, identificada por liderança (cargo no ATIVOS com
 //   Gerente, Coordenador, Supervisor, Líder ou Encarregado) da MESMA gerência do abordado.
+//   Gerência com acidente/incidente lançado no mês (deflator) NÃO ganha o bônus.
 //   O ajuste do lançamento é corrigido só na parte do bônus (eventos/acidentes ficam como estão).
 const NOME_IND_RSV = 'Nº de Quebra de Regras que Salvam Vidas';
 const RSV_MEDIDAS_APLICADAS = ['ADVERTENCIA VERBAL', 'ADVERTENCIA ESCRITA', 'SUSPENSAO', 'DESLIGAMENTO'];
@@ -5590,7 +5591,10 @@ async function importarRegrasSalvamVidas(evento) {
     let wb;
     if (/\.csv$/i.test(arquivo.name)) wb = XLSX.read(await arquivo.text(), { type: 'string', raw: true });
     else wb = XLSX.read(new Uint8Array(await arquivo.arrayBuffer()), { type: 'array', cellDates: true });
-    const brutas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: null }).map(linhaComChavesTrimadas);
+    // Base já tratada (Base_RSV_IP.xlsx, aba "Base RSV"): gerência, mês do IP, medida e bônus já vêm prontos
+    const abaTratada = wb.SheetNames.find(n => normaliza(n) === 'BASE RSV');
+    const tratado = !!abaTratada;
+    const brutas = XLSX.utils.sheet_to_json(wb.Sheets[abaTratada || wb.SheetNames[0]], { defval: null }).map(linhaComChavesTrimadas);
     const pega = (l, ...nomes) => { for (const n of nomes) { const k = Object.keys(l).find(k => normaliza(k) === normaliza(n)); if (k && l[k] != null && l[k] !== '') return l[k]; } return null; };
     if (!brutas.length || pega(brutas[0], 'Regras que Salvam Vidas') === null && pega(brutas[0], 'Data') === null) {
       alert('Não reconheci o arquivo. Use a exportação da lista "REGISTRO 8 REGRAS QUE SALVAM VIDAS" (Exportar → Exportar para CSV), com as colunas Data, Unidade, Matrícula do abordado, Área do abordado, Medida disciplinar e Matrícula do observador.');
@@ -5602,7 +5606,11 @@ async function importarRegrasSalvamVidas(evento) {
       const data = rsvData(pega(l, 'Data') ?? pega(l, 'Criado'));
       if (!data) { semData++; return; }
       linhas.push({
-        id: pega(l, 'ID'), data, mes: rsvMesIP(data),
+        id: pega(l, 'ID'), data, mes: tratado ? String(pega(l, 'Mês IP') || rsvMesIP(data)).slice(0, 7) : rsvMesIP(data),
+        gerTratada: tratado ? String(pega(l, 'Gerência') || '').trim() : null,
+        aplicadaTratada: tratado ? normaliza(pega(l, 'Medida aplicada')) === 'SIM' : null,
+        bonusTratado: tratado ? normaliza(pega(l, 'Bônus')) === 'SIM' : null,
+        motivoTratado: tratado ? String(pega(l, 'Motivo sem bônus') || '') : '',
         unidade: String(pega(l, 'Unidade') || '').trim().toUpperCase(),
         tipo: String(pega(l, 'Tipo de colaborador abordado') || '').trim(),
         area: String(pega(l, 'Área do abordado') || '').trim(),
@@ -5617,7 +5625,7 @@ async function importarRegrasSalvamVidas(evento) {
     });
 
     const [ativos, { data: gers }, { data: unids }, { data: inds }, { data: safrasBanco }, fech] = await Promise.all([
-      rsvCarregarAtivos(),
+      tratado ? Promise.resolve([]) : rsvCarregarAtivos(),
       sb.from('gerencias').select('id,nome,unidade_id').eq('ativo', true),
       sb.from('unidades').select('id,nome'),
       sb.from('indicadores').select('id,nome,tipo,peso').eq('ativo', true),
@@ -5655,6 +5663,14 @@ async function importarRegrasSalvamVidas(evento) {
       return (cacheGer[ck] = r);
     };
 
+    if (tratado) {
+      linhas.forEach(l => {
+        const sem = !l.gerTratada || normaliza(l.gerTratada) === 'NAO IDENTIFICADA';
+        l.gerAtivos = sem ? null : l.gerTratada; l.origem = 'base tratada';
+        l.gerId = sem ? null : gerIdDe(l.gerTratada, l.unidade);
+        l.aplicada = l.aplicadaTratada; l.bonus = l.bonusTratado && !!l.gerId; l.motivoSemBonus = l.motivoTratado;
+      });
+    } else {
     // 1) gerência pela pessoa (próprios)
     linhas.forEach(l => {
       l.origem = '-';
@@ -5698,6 +5714,7 @@ async function importarRegrasSalvamVidas(evento) {
       if (gObs !== l.gerId) { l.motivoSemBonus = 'liderança de outra gerência (' + (o.gerencia || '') + ')'; return; }
       l.bonus = true; l.lider = o.nome;
     });
+    }
 
     // Meses que podem ser gravados: safra cadastrada, até o mês atual
     const hojeMes = new Date().toISOString().slice(0, 7);
@@ -5714,7 +5731,7 @@ async function importarRegrasSalvamVidas(evento) {
     }
 
     // Lançamentos e itens atuais (para mostrar o que está gravado hoje)
-    const { data: lancs } = await sb.from('lancamentos').select('id,gerencia_id,mes,safra_id,regras_salvas,ajuste_pontos').in('mes', mesesBase);
+    const { data: lancs } = await sb.from('lancamentos').select('id,gerencia_id,mes,safra_id,regras_salvas,ajuste_pontos,obs_auditoria,tipo_acidente').in('mes', mesesBase);
     const lancPor = {}; (lancs || []).forEach(l => { lancPor[l.gerencia_id + '|' + l.mes] = l; });
     const itensAtuais = {};
     const idsL = (lancs || []).map(l => l.id);
@@ -5761,7 +5778,7 @@ function mostrarPreviaRSV() {
       <p style="color:#666;font-size:13px;margin:0 0 12px;line-height:1.5">
         ${esc(p.arquivo)} — ${p.linhas.length} quebra(s). Grava o indicador <b>${esc(p.ind.nome)}</b> (previsto = quebras do mês; realizado = com medida aplicada)
         e o <b>bônus</b> de liderança (+1 por quebra identificada pela liderança da própria gerência com medida aplicada, máx. ${RSV_BONUS_MAX}).
-        Quebras dos últimos 7 dias do mês contam no mês seguinte. Nada é salvo antes de você confirmar.
+        Gerência com acidente/incidente lançado no mês não ganha o bônus (aparece riscado). Quebras dos últimos 7 dias do mês contam no mês seguinte. Nada é salvo antes de você confirmar.
       </p>
       <div style="margin-bottom:10px;color:#333"><b>Meses que serão gravados:</b><br>${chk}</div>
       <div id="rsv-resumo" style="margin-bottom:10px;color:#07583C;font-weight:600"></div>
@@ -5792,11 +5809,13 @@ function operacoesRSV() {
       if (!p.gers.some(g => g.id === gid)) return;
       const qs = doMes.filter(l => l.gerId === gid);
       const lanc = p.lancPor[gid + '|' + m] || null;
-      const bonus = Math.min(qs.filter(l => l.bonus).length, RSV_BONUS_MAX);
+      const comEvento = !!(lanc && extrairEventos(lanc).length);
+      const bonusGanho = Math.min(qs.filter(l => l.bonus).length, RSV_BONUS_MAX);
+      const bonus = comEvento ? 0 : bonusGanho;
       const comInd = gersCfg.has(gid);
       // Sem quebra: grava 0 de 0 se a gerência tem o indicador; ou zera um bônus antigo
       if (!qs.length && !comInd && !(lanc && lanc.regras_salvas)) return;
-      ops.push({ gerId: gid, mes: m, safraId, lanc, comInd, previsto: qs.length, realizado: qs.filter(l => l.aplicada).length, bonus, quebras: qs });
+      ops.push({ gerId: gid, mes: m, safraId, lanc, comInd, comEvento, bonusGanho, previsto: qs.length, realizado: qs.filter(l => l.aplicada).length, bonus, quebras: qs });
     });
   });
   return ops;
@@ -5820,7 +5839,8 @@ function renderTabelaRSV() {
       const atual = o.lanc ? `<br><span style="font-size:11px;color:#999">atual: ${it ? (it.realizado ?? 0) + ' de ' + (it.previsto ?? 0) : 'sem item'}${o.lanc.regras_salvas ? ' · +' + o.lanc.regras_salvas : ''}</span>` : '';
       const cor = o.realizado >= o.previsto ? '#07583C' : '#B42318';
       const ind = o.comInd ? `<b style="color:${cor}">${o.realizado} de ${o.previsto}</b>` : `<span style="color:#999" title="Gerência sem o indicador configurado na safra: grava só o bônus">sem indicador</span>`;
-      return `<td style="${td}" title="${esc(dica(o.quebras))}">${ind}${o.bonus ? ` <b style="color:#07583C">+${o.bonus}</b>` : ''}${atual}</td>`;
+      const bon = o.bonus ? ` <b style="color:#07583C">+${o.bonus}</b>` : (o.comEvento && o.bonusGanho ? ` <s style="color:#B42318" title="Sem bônus: acidente/incidente lançado no mês">+${o.bonusGanho}</s>` : '');
+      return `<td style="${td}" title="${esc(dica(o.quebras))}">${ind}${bon}${atual}</td>`;
     }).join('');
     return `<tr><td style="padding:6px 8px;border-bottom:1px solid #eee">${nomeGer(id)}</td>${cels}</tr>`;
   }).join('');
@@ -5883,7 +5903,16 @@ async function gravarApuracaoRSV() {
       const { data: lancAtual } = await sb.from('lancamentos').select('ajuste_pontos,regras_salvas').eq('id', lancId).limit(1);
       const regrasAnt = parseInt(lancAtual?.[0]?.regras_salvas) || 0;
       const ajAnt = lancAtual?.[0]?.ajuste_pontos || 0;
-      const aj = ajAnt - Math.min(regrasAnt, RSV_BONUS_MAX) + Math.min(o.bonus, RSV_BONUS_MAX);
+      // eventos lidos de novo na hora de gravar (podem ter sido lançados depois da prévia)
+      const { data: lancEv } = await sb.from('lancamentos').select('obs_auditoria,tipo_acidente').eq('id', lancId).limit(1);
+      const temEvento = !!(lancEv?.[0] && extrairEventos(lancEv[0]).length);
+      const bonusFinal = temEvento ? 0 : o.bonus;
+      // o bônus antigo só estava somado no ajuste se não havia evento
+      let aj;
+      if (temEvento) { // mesma conta do IP: só os deflatores dos eventos, sem bônus
+        const pEv = { iap: -5, asa: -10, aca: -15, fatalidade: -30 };
+        aj = extrairEventos(lancEv[0]).reduce((s, ev) => s + (pEv[ev.classe] ?? 0), 0);
+      } else aj = ajAnt - Math.min(regrasAnt, RSV_BONUS_MAX) + Math.min(bonusFinal, RSV_BONUS_MAX);
 
       // 3. Recalcula
       const { data: todosItens } = await sb.from('lancamento_itens').select('*').eq('lancamento_id', lancId);
@@ -5891,7 +5920,7 @@ async function gravarApuracaoRSV() {
       const pg = calcPontGer(todosItens || [], indsGer || []);
       const { aud, mediaDir } = await recalcularAuditoriaEMediaDiretoria(o.gerId, o.mes, o.safraId, pg);
       const { error: eUp } = await sb.from('lancamentos').update({
-        regras_salvas: o.bonus, ajuste_pontos: aj,
+        regras_salvas: bonusFinal, ajuste_pontos: aj,
         pontuacao_gerencia: pg, media_diretoria: mediaDir, nota_auditoria: aud,
         indice_base: calcIndice(pg, mediaDir, aud, 0), indice_prevencao: calcIndice(pg, mediaDir, aud, aj),
         atualizado_em: new Date().toISOString()
