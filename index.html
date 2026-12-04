@@ -290,14 +290,6 @@ main{max-width:1440px !important;padding:16px 20px 48px !important}
 .rg-busca{height:30px;border:1px solid var(--ssma-line-strong);border-radius:3px;padding:0 9px;width:260px;font-size:13px}
 .rg-busca:focus{outline:none;border-color:var(--verde);box-shadow:0 0 0 2px var(--lima-suave)}
 .rg-count{margin-left:auto;color:var(--muted);font-size:12px}
-.hbi{margin-top:14px}.hbi-bar{display:flex;align-items:center;gap:14px;padding:10px 12px;border-bottom:1px solid var(--linha);flex-wrap:wrap}
-.hbi-bar h3{margin:0;font-size:14px;color:var(--tinta);margin-right:auto}.hbi-mes{font-size:12px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:6px}
-.hbi-mes input{height:28px;border:1px solid var(--linha);border-radius:3px;padding:0 6px;font:inherit;background:var(--papel);color:var(--tinta)}
-.hbi-pad{padding:14px 12px;margin:0}.hbi-seg{display:inline-flex;border:1px solid var(--linha);border-radius:3px;overflow:hidden}.hbi-seg button{border:0;border-left:1px solid var(--linha);background:var(--papel);height:28px;padding:0 14px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer}.hbi-seg button:first-child{border-left:0}.hbi-seg button.on{background:var(--verde);color:#fff}.hbi-ks{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px}
-.hbi-k{border:1px solid var(--linha);border-left:4px solid var(--muted);padding:8px 12px;background:var(--papel)}.hbi-k b{display:block;font-size:22px;color:var(--tinta)}.hbi-k b span{font-size:12px;color:var(--muted);font-weight:600}
-.hbi-k small{font-size:12px;color:var(--muted)}.hbi-k.ok{border-left-color:#07583C}.hbi-k.at{border-left-color:#FDB952}.hbi-k.er{border-left-color:#DF4636}
-.hbi-mot{padding:0 12px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.hbi-chip{font-size:12px;border:1px solid var(--linha);padding:2px 8px;background:var(--fundo)}.hbi-chip b{color:#DF4636}
-.hbi .rg-tbl .n{text-align:right;font-variant-numeric:tabular-nums}.hbi .rg-tbl td.at{color:#B7860B;font-weight:600}.hbi .rg-tbl td.er{color:#DF4636;font-weight:700}
 .rg-tbl{width:100%;border-collapse:collapse}
 .rg-tbl th{text-align:left;font-size:11px;font-weight:600;color:var(--muted);padding:7px 12px;border-bottom:1px solid var(--linha);white-space:nowrap}
 .rg-tbl td{padding:8px 12px;border-top:1px solid #E6EEF0;vertical-align:middle}
@@ -640,8 +632,6 @@ html[data-tema=escuro] .proto-bar{background:#44361B;border-color:#9D7226;color:
           <label><input type="radio" name="f-modo" value="separado" onchange="atualizarResumoSelecao()"> Um arquivo para cada gerência</label>
         </fieldset>
         <label class="opcao"><input type="checkbox" id="f-ordem-ip" checked> Ordenar gerências pelo IP (maior primeiro) dentro de cada diretoria</label>
-        <label class="opcao"><input type="checkbox" id="f-calendario" checked> Incluir o slide de calendário de observações e inspeções do mês (após a capa)</label>
-        <label class="opcao"><input type="checkbox" id="f-info" checked> Incluir os slides informativos (termos de EPI e de hidrorepelente)</label>
 
         <div class="resumo-filtro" id="resumo-filtro" aria-live="polite">Selecione safra e mês.</div>
 
@@ -656,10 +646,8 @@ html[data-tema=escuro] .proto-bar{background:#44361B;border-color:#9D7226;color:
           O arquivo terá:
           <ol>
             <li>Capa com mês e diretoria (ou com o nome da gerência, quando o arquivo é de uma gerência só)</li>
-            <li>Se marcado acima, o calendário de observações e inspeções do mês: semanas, quinzenas, mês e trimestre com as datas e a situação de cada um (mesma regra dos dashboards)</li>
             <li>Um slide por gerência: pontuação base, ajustes, nota de auditoria e a tabela de indicadores (gerências com muitos indicadores continuam num segundo slide)</li>
-            <li>Quando a gerência tiver pendências (status pendente, atrasada ou em andamento), um slide com a lista delas logo em seguida, com as datas do período de cada indicador (ex.: Semana 1 · 01 a 08/11)</li>
-            <li>Se marcado acima, os slides informativos de termos de EPI e de hidrorepelente do mês (resumo e lista de recusados e pendentes)</li>
+            <li>Quando a gerência tiver pendências (status pendente, atrasada ou em andamento), um slide com a lista delas logo em seguida</li>
           </ol>
         </div>
       </div>
@@ -674,11 +662,9 @@ html[data-tema=escuro] .proto-bar{background:#44361B;border-color:#9D7226;color:
 <input type="file" id="input-importar-planilha-sim"   accept=".xlsx,.xls,.csv" multiple hidden onchange="executarImportacao('sim', event)">
 <input type="file" id="input-importar-planilha-coach" accept=".xlsx,.xls,.csv" multiple hidden onchange="executarImportacao('coach', event)">
 <input type="file" id="input-importar-fechamento"     accept=".xlsx,.xls"      hidden onchange="executarImportacao('fech', event)">
-<input type="file" id="input-importar-periodico"      accept=".xlsx,.xls,.csv" multiple hidden onchange="executarImportacao('exames_pl', event)">
+<input type="file" id="input-importar-periodico"      accept=".xlsx,.xls,.csv" multiple hidden onchange="executarImportacao('exames', event)">
 <input type="file" id="input-importar-treinamento"    accept=".xlsx,.xls,.csv" multiple hidden onchange="executarImportacao('trein', event)">
 <input type="file" id="input-importar-multas"         accept=".xlsx,.xls" hidden onchange="executarImportacao('multas', event)">
-<input type="file" id="input-importar-epi"            accept=".xlsx,.xls" multiple hidden onchange="executarImportacao('epi', event)">
-<input type="file" id="input-importar-hidro"          accept=".xlsx,.xls" multiple hidden onchange="executarImportacao('hidro', event)">
 
 <script>
 // ═════════════════════════════════════════════════════════════════
@@ -1012,10 +998,6 @@ const IMPORTACOES = {
             dica: 'Relatório do dashboard de Observação (Exportar dados → layout atual → .xlsx): UNIDADE, GERENCIA, SAFRA, MÊS, FREQUÊNCIA, PREVISTO, REALIZADO' },
   pa:     { grupo: 'wecheck', titulo: 'Plano de Ação',       input: 'input-importar-planilha-pa',    fn: 'importarPlanilhaWecheckPlanoAcao',
             dica: 'GERENCIA, UNIDADE2/UNIDADE, MES, ANO/SAFRA, Tipo de Plano de Ação' },
-  epi:    { grupo: 'info', titulo: 'Termos de EPI (informativo)', input: 'input-importar-epi', fn: 'importarPlanilhaEPI',
-            dica: 'Relatório de termos de entrega de EPI (MATRICULA, NOME, Gerencia, SUPERVISAO, LOCAL, CARGO, data_envio, resposta, status). Não entra no IP: gera os slides de EPI da apresentação. Substitui os meses do arquivo' },
-  hidro:  { grupo: 'info', titulo: 'Termos de Hidrorepelente (informativo)', input: 'input-importar-hidro', fn: 'importarPlanilhaHidro',
-            dica: 'Mesmo relatório do EPI, filtrado para o hidrorepelente (MATRICULA, NOME, Gerencia, SUPERVISAO, LOCAL, CARGO, data_envio, resposta, status). Não entra no IP: gera os slides de hidrorepelente da apresentação. Substitui os meses do arquivo' },
   simcrono: { grupo: 'outras', titulo: 'Simulados — Cronograma', acao: 'abrirApuracaoSimulados', botao: 'Apurar do cronograma',
             dica: 'Lê o Cronograma de Simulados (sem planilha). Por gerência × mês: previsto = simulados planejados que contemplam a gerência; realizado = baixados dentro do mês' },
   crono:  { grupo: 'outras',  titulo: 'Coaching Liderança — Cronograma', acao: 'abrirApuracaoCronograma', botao: 'Apurar do cronograma',
@@ -1026,10 +1008,8 @@ const IMPORTACOES = {
             dica: 'Lê as importações da planilha do Ius Natura (tela Requisitos Legais). Atendidos = atendidos × requisitos aplicáveis; Não avaliados = avaliados × total. Mês sem importação = 0 de 0' },
   cr:     { grupo: 'outras',  titulo: 'Comitês — Reuniões', acao: 'abrirApuracaoCR', botao: 'Apurar reuniões',
             dica: 'Lê o cronograma da tela Comitês. Mês planejado = 1 previsto; realizado se a reunião foi feita até o fim do mês. Mês sem reunião = 0 de 0' },
-  exames: { grupo: 'outras',  titulo: 'Exames Periódicos', acao: 'abrirApuracaoExames', botao: 'Apurar do painel',
-            dica: 'Lê o painel de Exames Periódicos (atualizado da Senior 4x por dia, sem planilha). Por gerência × mês: previsto = Total Previsto Inicial; realizado = Total Realizado' },
-  exames_pl: { grupo: 'outras', titulo: 'Exames Periódicos (planilha)', input: 'input-importar-periodico', fn: 'importarPlanilhaExamesPeriodicos',
-            dica: 'Alternativa manual: planilha exportada do Power BI (GERENCIA, Mes Nome, Safra, Total Previsto Inicial, Total Realizado)' },
+  exames: { grupo: 'outras',  titulo: 'Exames Periódicos',   input: 'input-importar-periodico',      fn: 'importarPlanilhaExamesPeriodicos',
+            dica: 'GERENCIA, Mes Nome, Safra, Total Previsto Inicial, Total Realizado' },
   emerg:  { grupo: 'outras',  titulo: 'Equipamentos de Emergência', acao: 'abrirApuracaoEM', botao: 'Apurar avaliações',
             dica: 'Lê a tela Equipamentos de Emergência. Previsto = equipamentos vencendo no mês; realizado = operacionais ou com OS aberta. Nada vencendo = 0 de 0' },
   acid:   { grupo: 'outras',  titulo: 'Investigação de Acidentes', acao: 'abrirApuracaoAC', botao: 'Apurar investigações',
@@ -1081,151 +1061,6 @@ async function executarImportacao(chave, evento) {
   } finally {
     btn.disabled = false; btn.innerHTML = textoOriginal;
   }
-}
-
-// ═════════════════════════════════════════════════════════════════
-// TERMOS DE EPI (informativo) — importação do relatório exportado do dashboard
-// Colunas: MATRICULA, NOME, Gerencia, SUPERVISAO, LOCAL, CARGO, data_envio, resposta, status
-// Cada importação SUBSTITUI os termos dos meses que vierem no arquivo (o status muda com o tempo).
-// Não grava nada no IP: só alimenta os slides "termos de EPI" da apresentação.
-// ═════════════════════════════════════════════════════════════════
-function categoriaMotivoEPI(txt) {
-  const n = normaliza(txt).toLowerCase().replace(/\s+/g, ' ');
-  if (!n) return 'Sem motivo informado';
-  if (/tamanho|modelo|troca|numero errad|requisitad[oa] errad/.test(n)) return 'Tamanho/modelo errado';
-  if (/nao (fui|foi) eu|nao solicitei|nao pedi|nem pedi|sem autoriza|minha matricula|nao trabalho com|nao foi (eu|que)|nao fiz|outra pessoa|outro retirou|reconhec/.test(n)) return 'Não solicitou / outro retirou';
-  if (/somente|demais|\bso\b|apenas|faltou|parcial|em parte|o restante/.test(n)) return 'Recebeu parcial';
-  if (/ja assinei|assinei uma vez|duplicad/.test(n)) return 'Já assinou antes';
-  if (/assinar|aplicativo|\bapp\b|senha|em branco|aparecendo|visualiz/.test(n)) return 'Problema no termo/app';
-  if (/nao uso|nao (estou|tou) usando|nao quero|nao estou mais|ferias|afastad|nao utilizo/.test(n)) return 'Não usa / férias / mudou de função';
-  if (/receb|recib|pegu|pego|pegam|veio|chegou|entreg|nso/.test(n)) return 'Não recebeu';
-  return 'Outros';
-}
-
-function dataEnvioEPI(v) {
-  if (v == null || v === '') return null;
-  if (v instanceof Date && !isNaN(v)) return v;
-  if (typeof v === 'number') { // número de série do Excel (hora local)
-    const u = new Date(Math.round((v - 25569) * 86400000));
-    return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), u.getUTCHours(), u.getUTCMinutes(), u.getUTCSeconds());
-  }
-  const t = String(v).trim();
-  let m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/); // dd/mm/aaaa hh:mm
-  if (m) return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
-  const d = new Date(t);
-  return isNaN(d) ? null : d;
-}
-const mesLocalEPI = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-
-const TIPOS_TERMO = { EPI: { rotulo: 'EPI', chave: 'epi' }, HIDROREPELENTE: { rotulo: 'Hidrorepelente', chave: 'hidro' } };
-window.importarPlanilhaEPI = evento => importarTermos(evento, 'EPI');
-window.importarPlanilhaHidro = evento => importarTermos(evento, 'HIDROREPELENTE');
-
-async function importarTermos(evento, tipo) {
-  const rot = TIPOS_TERMO[tipo].rotulo;
-  const arquivos = Array.from(evento.target.files || []);
-  if (!arquivos.length) return;
-  try {
-    const brutas = [];
-    for (const arq of arquivos) {
-      const wb = XLSX.read(new Uint8Array(await arq.arrayBuffer()), { type: 'array' }); // sem cellDates: a matrícula vem com formato de data no export
-      wb.SheetNames.forEach(aba => brutas.push(...XLSX.utils.sheet_to_json(wb.Sheets[aba], { defval: null })));
-    }
-
-    // Cadastros para achar a gerência do IP
-    const [{ data: gers }, { data: unids }] = await Promise.all([
-      sbSafe(() => sb.from('gerencias').select('id,nome,unidade_id').eq('ativo', true)),
-      sbSafe(() => sb.from('unidades').select('id,nome'))
-    ]);
-    // ATIVOS (unidade pela matrícula, para quem não tem (JB)/(PB) no LOCAL)
-    const uniPorMat = {};
-    for (let de = 0; ; de += 1000) {
-      const { data, error } = await sbSafe(() => sb.from('ativos').select('matricula,unidade').range(de, de + 999));
-      if (error || !data) break;
-      data.forEach(a => { uniPorMat[String(a.matricula).replace(/\D/g, '')] = SINONIMOS_UNIDADE[normaliza(a.unidade)] || a.unidade; });
-      if (data.length < 1000) break;
-    }
-    const idUnidade = nome => { const alvo = SINONIMOS_UNIDADE[normaliza(nome)] || nome; const u = (unids || []).find(x => normaliza(x.nome) === normaliza(alvo)); return u ? u.id : null; };
-    const acharGer = (gerTxt, uni) => {
-      const nome = ALIASES_GERENCIA[normaliza(gerTxt)] || gerTxt;
-      const base = normaliza(baseNomeGerencia(nome));
-      const cands = (gers || []).filter(g => normaliza(baseNomeGerencia(g.nome)) === base);
-      if (cands.length === 1) return cands[0].id;
-      const uId = idUnidade(uni);
-      const c = cands.filter(g => g.unidade_id === uId);
-      return c.length === 1 ? c[0].id : null;
-    };
-
-    const linhas = [], semGer = {}, ignoradas = [];
-    brutas.forEach(b => {
-      const l = linhaComChavesTrimadas(b);
-      const matBruta = campo(l, ['MATRICULA', 'MATRÍCULA', 'Matricula']);
-      const mat = (typeof matBruta === 'number' ? matBruta.toFixed(0) : String(matBruta || '')).replace(/\D/g, '');
-      const status = normaliza(campo(l, ['status', 'STATUS', 'Status']));
-      const dt = dataEnvioEPI(campo(l, ['data_envio', 'DATA_ENVIO', 'Data Envio', 'DATA ENVIO']));
-      if (!mat || !status || !dt) { ignoradas.push(l); return; }
-      const gerTxt = String(campo(l, ['Gerencia', 'GERENCIA', 'GERÊNCIA', 'Gerência']) || '').trim();
-      const local = String(campo(l, ['LOCAL', 'Local']) || '').trim();
-      const mUni = local.match(/\((JB|PB)\)\s*$/i);
-      const mGerUni = gerTxt.match(/-\s*(JB|PB)\s*$/i);
-      const uni = mUni ? mUni[1].toUpperCase() : (uniPorMat[mat] || (mGerUni ? mGerUni[1].toUpperCase() : null));
-      const gerId = acharGer(gerTxt, uni);
-      if (!gerId) semGer[gerTxt || '(sem gerência)'] = (semGer[gerTxt || '(sem gerência)'] || 0) + 1;
-      const resposta = String(campo(l, ['resposta', 'RESPOSTA', 'Resposta']) || '').trim() || null;
-      linhas.push({
-        tipo, mes: mesLocalEPI(dt), data_envio: dt.toISOString(), matricula: mat,
-        nome: String(campo(l, ['NOME', 'Nome']) || '').trim(), cargo: String(campo(l, ['CARGO', 'Cargo']) || '').trim(),
-        gerencia_txt: gerTxt, supervisao: String(campo(l, ['SUPERVISAO', 'SUPERVISÃO', 'Supervisão']) || '').trim(),
-        local, unidade: uni, gerencia_id: gerId, status, resposta,
-        motivo_cat: status === 'REJEITADO' ? categoriaMotivoEPI(resposta) : null
-      });
-    });
-    if (!linhas.length) { alert('Não encontrei termos válidos. Confira as colunas MATRICULA, Gerencia, data_envio e status.'); return; }
-
-    // Prévia
-    const meses = [...new Set(linhas.map(l => l.mes))].sort();
-    const cont = st => linhas.filter(l => l.status === st).length;
-    const nGer = new Set(linhas.filter(l => l.gerencia_id).map(l => l.gerencia_id)).size;
-    const txtSem = Object.entries(semGer).map(([k, v]) => `   • ${k}: ${v}`).join('\n');
-    const msg = `Termos de ${rot} — ${linhas.length} termo(s) de ${meses.map(mesCurto).join(', ')}\n\n` +
-      `Aceitos: ${cont('ACEITO')}   |   Pendentes: ${cont('PENDENTE')}   |   Recusados: ${cont('REJEITADO')}\n` +
-      `${nGer} gerência(s) do IP encontradas.\n` +
-      (txtSem ? `\nSem gerência no IP (ficam fora dos slides):\n${txtSem}\n` : '') +
-      `\nGravar? Os termos de ${rot} já importados de ${meses.map(mesCurto).join(", ")} serão substituídos por este arquivo.`;
-    if (!confirm(msg)) { registrarLog('info', 'Termos de ' + rot, 'importação cancelada'); return; }
-
-    // Grava: apaga os meses do arquivo e insere de novo
-    const eu = await quemSou();
-    const { error: eDel } = await sbSafe(() => sb.from('epi_termos').delete().eq('tipo', tipo).in('mes', meses));
-    if (eDel) throw new Error('Não consegui limpar os termos anteriores: ' + eDel.message);
-    for (let i = 0; i < linhas.length; i += 500) {
-      const lote = linhas.slice(i, i + 500).map(l => ({ ...l, importado_por: eu.nome }));
-      const { error } = await sbSafe(() => sb.from('epi_termos').insert(lote));
-      if (error) throw new Error('Falha ao gravar os termos: ' + error.message);
-    }
-    _gravacao = { meses: new Set(meses), gers: new Set(linhas.filter(l => l.gerencia_id).map(l => l.gerencia_id)) };
-    onPeriodoLancarChange();
-  } catch (e) {
-    console.error(e);
-    alert('Erro ao importar os termos de ' + rot + ': ' + (e.message || e));
-    throw e;
-  } finally {
-    if (evento.target) evento.target.value = '';
-  }
-}
-
-// Resumo de uma lista de termos (usado na apresentação e no filtro por setor)
-function resumoEPI(rows) {
-  if (!rows || !rows.length) return null;
-  const r = { total: rows.length, aceito: 0, pendente: 0, recusado: 0, motivos: {}, lista: [] };
-  rows.forEach(t => {
-    if (t.status === 'ACEITO') { r.aceito++; return; }
-    if (t.status === 'REJEITADO') { r.recusado++; r.motivos[t.motivo_cat || 'Outros'] = (r.motivos[t.motivo_cat || 'Outros'] || 0) + 1; }
-    else r.pendente++;
-    r.lista.push(t);
-  });
-  r.linhas = rows;
-  return r;
 }
 
 // As funções originais chamam onPeriodoLancarChange() depois de gravar com sucesso.
@@ -1492,9 +1327,7 @@ function separarPorSetor(dados) {
       ...g,
       gerNome: `${g.gerNome} — ${st}`,
       setor: st,
-      pendencias: g.pendencias.filter(p => setorDaPessoa(p) === st),
-      epi: g.epi ? resumoEPI(g.epi.linhas.filter(t => rotSetor(t.supervisao) === st)) : null,
-      hidro: g.hidro ? resumoEPI(g.hidro.linhas.filter(t => rotSetor(t.supervisao) === st)) : null
+      pendencias: g.pendencias.filter(p => setorDaPessoa(p) === st)
     }));
   });
   return saida;
@@ -1625,6 +1458,7 @@ async function coletarDadosApresentacao(safraId, mes, dirId, gerIds) {
       if (e3) { console.warn('Pendências não carregadas:', e3.message); break; }
       (data || []).forEach(p => {
         if (!/pendente|atrasad|andamento|a realizar/i.test(p.status || '')) return;
+        if (prazoDepoisDoMes(p.status, mes)) return; // prazo ainda não chegou neste mês
         const k = p.lancamento_id + '|' + p.indicador_id;
         (pendPorItem[k] = pendPorItem[k] || []).push(p);
       });
@@ -1658,22 +1492,6 @@ async function coletarDadosApresentacao(safraId, mes, dirId, gerIds) {
       L.status.push(st);
       if (c.tecnico_nome && !L.tecnico) L.tecnico = c.tecnico_nome;
     });
-  }
-
-  // Termos de EPI do mês (informativo — tabela epi_termos, importada no Hub)
-  progresso(19.5, 'Buscando termos de EPI e hidrorepelente...');
-  const epiPorGer = {}, hidroPorGer = {};
-  {
-    const gerIdsLista = lista.map(l => l.gerencia_id);
-    for (let de = 0; ; de += 1000) {
-      const { data, error: eEpi } = await sbSafe(() => sb.from('epi_termos')
-        .select('tipo,gerencia_id,matricula,nome,cargo,supervisao,data_envio,status,resposta,motivo_cat')
-        .eq('mes', mes).in('gerencia_id', gerIdsLista.length ? gerIdsLista : [-1])
-        .order('id').range(de, de + 999));
-      if (eEpi) { console.warn('Termos de EPI não carregados:', eEpi.message); break; }
-      (data || []).forEach(t => { const alvo = t.tipo === 'HIDROREPELENTE' ? hidroPorGer : epiPorGer; (alvo[t.gerencia_id] = alvo[t.gerencia_id] || []).push(t); });
-      if (!data || data.length < 1000) break;
-    }
   }
 
   // Pesos por gerência/safra (ind_gerencia_safra) — mesma função do sistema principal
@@ -1753,9 +1571,7 @@ async function coletarDadosApresentacao(safraId, mes, dirId, gerIds) {
         (/ATRAS/.test(normaliza(b.status)) - /ATRAS/.test(normaliza(a.status))) ||
         a.indicador.localeCompare(b.indicador, 'pt-BR') || a.nome.localeCompare(b.nome, 'pt-BR')),
       pgTabela: linhas.reduce((s, r) => s + r.contrib, 0),
-      coaching: coachPorGer[l.gerencia_id] || null,
-      epi: resumoEPI(epiPorGer[l.gerencia_id]),
-      hidro: resumoEPI(hidroPorGer[l.gerencia_id])
+      coaching: coachPorGer[l.gerencia_id] || null
     };
   });
 }
@@ -1896,8 +1712,6 @@ function alturaLinhaPend(textos) {
 const indCurto = n => String(n || '').replace(/^N[ºo°]\s*de\s+/i, '');
 function slidesPendencias(pptx, g, info) {
   if (!g.pendencias.length) return;
-  const indNome = p => indCurto(p.indicador).replace(/Observa[cç][oõ]es Comportamentais/i, 'Observações').replace(/\s*-\s*/g, ' - ');
-  const indPer = p => { const per = periodoDaPendencia(p.indicador, info.mes, p.status); return indNome(p) + (per ? '\n' + per : ''); };
   const nAtras = g.pendencias.filter(p => /ATRAS/.test(normaliza(p.status))).length;
 
   // Monta as páginas pela altura
@@ -1905,7 +1719,7 @@ function slidesPendencias(pptx, g, info) {
   const paginas = [];
   let atual = [], usada = 0;
   g.pendencias.forEach(p => {
-    const h = alturaLinhaPend([(p.tipo ? p.tipo + '\n' : '') + indPer(p), p.nome || '—', p.cargo || '—', p.matricula || '—', p.status || '—']);
+    const h = alturaLinhaPend([(p.tipo ? p.tipo + '\n' : '') + indCurto(p.indicador), p.nome || '—', p.cargo || '—', p.matricula || '—', p.status || '—']);
     if (atual.length && usada + h > disponivel) { paginas.push(atual); atual = []; usada = 0; }
     atual.push({ p, h }); usada += h;
   });
@@ -1926,8 +1740,8 @@ function slidesPendencias(pptx, g, info) {
       const fill = { color: k % 2 ? COR.zebra : 'FFFFFF' };
       rows.push([
         { text: p.tipo
-            ? [{ text: p.tipo.toUpperCase(), options: { bold: true, color: COR.verde, breakLine: true } }, { text: indPer(p), options: { color: COR.muted, fontSize: 8 } }]
-            : [{ text: indNome(p), options: { color: COR.muted, breakLine: !!periodoDaPendencia(p.indicador, info.mes, p.status) } }].concat(periodoDaPendencia(p.indicador, info.mes, p.status) ? [{ text: periodoDaPendencia(p.indicador, info.mes, p.status), options: { bold: true, color: COR.verde, fontSize: 8.5 } }] : []), options: { fill } },
+            ? [{ text: p.tipo.toUpperCase(), options: { bold: true, color: COR.verde, breakLine: true } }, { text: indCurto(p.indicador), options: { color: COR.muted, fontSize: 8 } }]
+            : indCurto(p.indicador), options: { fill, color: COR.muted } },
         { text: p.nome || '—', options: { fill } },
         { text: p.cargo || '—', options: { fill } },
         { text: p.matricula || '—', options: { fill } },
@@ -2010,223 +1824,6 @@ function slidesCoachingSemestre(pptx, g, info) {
   }
 }
 
-// ═════════════════════════════════════════════════════════════════
-// TERMOS DE EPI — slides informativos (não compõem o IP)
-// g.epi = { total, aceito, pendente, recusado, motivos: {categoria: n}, lista: [...], importadoEm }
-// ═════════════════════════════════════════════════════════════════
-const EPI_COR = { aceito: '07583C', pendente: 'FDB952', recusado: 'DF4636' };
-const EPI_COLW = [0.95, 2.85, 2.05, 0.95, 1.75, 3.78];   // soma 12,33 pol
-const EPI_TOPO = 1.65, EPI_LIMITE = 6.9;
-const epiPct = (n, t) => t ? Math.round(n / t * 100) + '%' : '0%';
-const epiData = iso => { const d = String(iso || '').slice(0, 10).split('-'); return d.length === 3 ? d[2] + '/' + d[1] : ''; };
-
-// Barras horizontais desenhadas (rótulo | barra | valor)
-function epiBarras(pptx, s, x, y, w, titulo, itens, total, vazio) {
-  s.addText(titulo, { x, y, w, h: 0.3, fontFace: FONTE, fontSize: 12, bold: true, color: COR.verde, margin: 0 });
-  s.addShape(pptx.ShapeType.rect, { x, y: y + 0.33, w, h: 0.02, fill: { color: COR.linha }, line: { color: COR.linha } });
-  if (!itens.length) {
-    s.addText(vazio, { x, y: y + 0.6, w, h: 0.5, fontFace: FONTE, fontSize: 11, color: COR.muted, italic: true, margin: 0 });
-    return;
-  }
-  const max = Math.max(...itens.map(i => i.n), 1);
-  const rotW = 2.35, valW = 1.05, barMax = w - rotW - valW - 0.1;
-  const passo = Math.min(0.85, 4.0 / itens.length);
-  itens.forEach((it, k) => {
-    const yy = y + 0.6 + k * passo, hb = Math.min(0.5, passo - 0.18);
-    s.addText(it.rotulo, { x, y: yy, w: rotW - 0.1, h: hb, fontFace: FONTE, fontSize: 11, color: COR.tinta, margin: 0, valign: 'middle', fit: 'shrink' });
-    s.addShape(pptx.ShapeType.rect, { x: x + rotW, y: yy, w: barMax, h: hb, fill: { color: COR.zebra }, line: { color: COR.zebra } });
-    const bw = Math.max(0.04, barMax * it.n / max);
-    s.addShape(pptx.ShapeType.rect, { x: x + rotW, y: yy, w: bw, h: hb, fill: { color: it.cor }, line: { color: it.cor } });
-    s.addText([{ text: String(it.n), options: { bold: true, color: COR.tinta } }, { text: '  ' + epiPct(it.n, total), options: { color: COR.muted, fontSize: 9 } }],
-      { x: x + rotW + barMax + 0.1, y: yy, w: valW, h: hb, fontFace: FONTE, fontSize: 11, margin: 0, valign: 'middle' });
-  });
-}
-
-function slidesEPI(pptx, g, info, tipo) {
-  const rot = TIPOS_TERMO[tipo || 'EPI'].rotulo;
-  const e = g[TIPOS_TERMO[tipo || 'EPI'].chave];
-  if (!e || !e.total) return;
-  const s = pptx.addSlide();
-  cabecalhoGerencia(pptx, s, { ...g, gerNome: g.gerNome + ' — termos de ' + rot }, info, false);
-  s.addText([
-    { text: `${e.total} termo(s) de entrega de ${rot} enviados em ${String(info.mesNome || '').toLowerCase()}`, options: { bold: true, color: COR.verde } },
-    { text: `   |   ${e.aceito} aceito(s) (${epiPct(e.aceito, e.total)})   |   ${e.pendente} pendente(s)   |   ${e.recusado} recusado(s)`, options: { color: COR.muted } }
-  ], { x: 0.5, y: 1.22, w: 12.33, h: 0.35, fontFace: FONTE, fontSize: 12, margin: 0, valign: 'middle' });
-
-  epiBarras(pptx, s, 0.5, 1.85, 5.7, `Situação dos ${e.total} termos`, [
-    { rotulo: 'Aceitos', n: e.aceito, cor: EPI_COR.aceito },
-    { rotulo: 'Pendentes', n: e.pendente, cor: EPI_COR.pendente },
-    { rotulo: 'Recusados', n: e.recusado, cor: EPI_COR.recusado }
-  ], e.total, '');
-
-  const motivos = Object.entries(e.motivos || {}).sort((a, b) => b[1] - a[1]).map(([rotulo, n]) => ({ rotulo, n, cor: EPI_COR.recusado }));
-  epiBarras(pptx, s, 6.85, 1.85, 5.98, `Motivos das ${e.recusado} recusas`, motivos, e.recusado, 'Nenhuma recusa no mês.');
-
-  s.addText('Informativo: não compõe o Índice de Prevenção. Termos pendentes = colaborador ainda não assinou o recebimento; recusados = colaborador não confirmou o recebimento (motivo informado por ele, agrupado por tema).',
-    { x: 0.5, y: 6.45, w: 12.33, h: 0.45, fontFace: FONTE, fontSize: 9, italic: true, color: COR.muted, margin: 0, valign: 'top' });
-
-  // ── Lista: uma linha por colaborador (o hidrorepelente é enviado toda semana) — recusados primeiro ──
-  const porPessoa = {};
-  (e.lista || []).forEach(t => {
-    const k = t.matricula || t.nome;
-    const P = porPessoa[k] = porPessoa[k] || { nome: t.nome, cargo: t.cargo, matricula: t.matricula, rec: [], pend: [] };
-    (t.status === 'REJEITADO' ? P.rec : P.pend).push(t);
-  });
-  const lista = Object.values(porPessoa).map(P => {
-    P.rec.sort((a, b) => String(b.data_envio).localeCompare(String(a.data_envio)));
-    P.pend.sort((a, b) => String(a.data_envio).localeCompare(String(b.data_envio)));
-    P.status = P.rec.length ? 'REJEITADO' : 'PENDENTE';
-    const datas = arr => arr.map(t => epiData(t.data_envio)).sort().join(', ');
-    P.termos = [P.rec.length ? `${P.rec.length} recusado(s): ${datas(P.rec)}` : '', P.pend.length ? `${P.pend.length} pendente(s): ${datas(P.pend)}` : ''].filter(Boolean).join('\n');
-    P.cats = [...new Set(P.rec.map(t => t.motivo_cat || 'Outros'))].join(' · ');
-    const ult = P.rec.find(t => t.resposta);
-    P.resposta = ult ? String(ult.resposta).replace(/\s+/g, ' ').trim() : '';
-    return P;
-  }).sort((a, b) => (a.status === 'REJEITADO' ? 0 : 1) - (b.status === 'REJEITADO' ? 0 : 1) || b.rec.length - a.rec.length || String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
-  if (!lista.length) return;
-  const nRecPess = lista.filter(P => P.status === 'REJEITADO').length, nPendPess = lista.length - nRecPess;
-  const textoMotivo = P => P.status === 'REJEITADO' ? (P.cats + (P.resposta ? '\n"' + P.resposta + '"' : '')) : 'Aguardando assinatura';
-  const altura = P => {
-    let linhas = 1;
-    ['', P.nome, P.cargo, P.matricula, P.termos, textoMotivo(P)].forEach((t, i) => {
-      const porLinha = Math.max(8, Math.floor((EPI_COLW[i] - 0.17) * 18));
-      const n = String(t || '').split('\n').reduce((sm, parte) => sm + Math.max(1, Math.ceil(parte.length / porLinha)), 0);
-      if (n > linhas) linhas = n;
-    });
-    return Math.max(0.26, linhas * 0.14 + 0.08);
-  };
-  const paginas = []; let atual = [], usada = 0; const disp = EPI_LIMITE - EPI_TOPO - 0.3;
-  lista.forEach(p => { const h = altura(p); if (atual.length && usada + h > disp) { paginas.push(atual); atual = []; usada = 0; } atual.push({ p, h }); usada += h; });
-  if (atual.length) paginas.push(atual);
-
-  paginas.forEach((pag, nPag) => {
-    const s2 = pptx.addSlide();
-    cabecalhoGerencia(pptx, s2, { ...g, gerNome: g.gerNome + (nPag > 0 ? ' — ' + rot + ' (continuação)' : ' — ' + rot + ' recusados e pendentes') }, info, false);
-    s2.addText([
-      { text: `${nRecPess} colaborador(es) com recusa (${e.recusado} termo(s))`, options: { bold: true, color: EPI_COR.recusado } },
-      { text: `   |   ${nPendPess} só com termo pendente de assinatura` + (paginas.length > 1 ? `   |   página ${nPag + 1} de ${paginas.length}` : ''), options: { color: COR.muted } }
-    ], { x: 0.5, y: 1.22, w: 12.33, h: 0.35, fontFace: FONTE, fontSize: 12, margin: 0, valign: 'middle' });
-    const hdr = (t, al) => ({ text: t, options: { bold: true, color: 'FFFFFF', fill: { color: COR.verde }, align: al || 'left' } });
-    const rows = [[hdr('Situação', 'center'), hdr('Colaborador'), hdr('Cargo'), hdr('Matrícula'), hdr('Termos (envio)'), hdr('Motivo da recusa')]];
-    pag.forEach(({ p }, k) => {
-      const fill = { color: k % 2 ? COR.zebra : 'FFFFFF' };
-      const rec = p.status === 'REJEITADO';
-      rows.push([
-        { text: rec ? 'Recusado' : 'Pendente', options: { fill, bold: true, align: 'center', color: rec ? EPI_COR.recusado : 'B7860B' } },
-        { text: p.nome || '—', options: { fill } },
-        { text: p.cargo || '—', options: { fill, color: COR.muted } },
-        { text: p.matricula || '—', options: { fill } },
-        { text: p.termos, options: { fill, color: COR.muted, fontSize: 7.5 } },
-        { text: rec
-            ? [{ text: p.cats, options: { bold: true, breakLine: !!p.resposta } }].concat(p.resposta ? [{ text: '"' + p.resposta + '"', options: { color: COR.muted, italic: true, fontSize: 7.5 } }] : [])
-            : 'Aguardando assinatura',
-          options: { fill, color: rec ? COR.tinta : COR.muted } }
-      ]);
-    });
-    s2.addTable(rows, {
-      x: 0.5, y: EPI_TOPO, w: 12.33, colW: EPI_COLW, rowH: [0.3, ...pag.map(x => x.h)],
-      fontFace: FONTE, fontSize: 8.5, color: COR.tinta, valign: 'middle', autoPage: false,
-      border: { type: 'solid', pt: 0.5, color: COR.linha }, margin: [2, 6, 2, 6]
-    });
-  });
-}
-
-// ═════════════════════════════════════════════════════════════════
-// CALENDÁRIO DE OBSERVAÇÕES E INSPEÇÕES — mesma regra dos dashboards (tabela Calendario do Power BI)
-// Semana de segunda a domingo, sem atravessar o mês:
-//   Semana 1 = dia 1 até o 1º domingo (se esse domingo cair até o dia 5, vai até o domingo seguinte)
-//   Semanas 2 e 3 = 7 dias cada | Semana 4 = até o fim do mês (não existe Semana 5)
-// Quinzena: 1 a 15 e 16 ao fim do mês | Trimestre de safra: abr-jun, jul-set, out-dez, jan-mar
-// ═════════════════════════════════════════════════════════════════
-const calISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const calDia = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-const calDM = d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
-const CAL_DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-
-function calendarioDoMes(mes) {
-  const [a, m] = mes.split('-').map(Number);
-  const ini = new Date(a, m - 1, 1), fim = new Date(a, m, 0);
-  const diaSemSeg = ((ini.getDay() + 6) % 7) + 1;              // WEEKDAY(...,2): seg = 1 ... dom = 7
-  const primDom = calDia(ini, 7 - diaSemSeg);
-  const corte = primDom.getDate() <= 5 ? calDia(primDom, 7) : primDom;
-  const semanas = [
-    { n: 1, ini, fim: corte },
-    { n: 2, ini: calDia(corte, 1), fim: calDia(corte, 7) },
-    { n: 3, ini: calDia(corte, 8), fim: calDia(corte, 14) },
-    { n: 4, ini: calDia(corte, 15), fim }
-  ];
-  const quinzenas = [{ n: 1, ini, fim: new Date(a, m - 1, 15) }, { n: 2, ini: new Date(a, m - 1, 16), fim }];
-  const tIni = m >= 4 ? Math.floor((m - 4) / 3) * 3 + 4 : 1;   // abr, jul, out ou jan
-  const nomesTri = { 4: '1º trimestre (abr–jun)', 7: '2º trimestre (jul–set)', 10: '3º trimestre (out–dez)', 1: '4º trimestre (jan–mar)' };
-  const trimestre = { rotulo: nomesTri[tIni], ini: new Date(a, tIni - 1, 1), fim: new Date(a, tIni + 2, 0) };
-  return { semanas, quinzenas, mes: { ini, fim }, trimestre };
-}
-function calSituacao(p, hoje) {
-  const h = calISO(hoje), i = calISO(p.ini), f = calISO(p.fim);
-  if (f < h) return { t: 'Encerrado', cor: '8A9A90', fundo: 'EEF1EE' };
-  if (i > h) return { t: 'A vencer', cor: '07583C', fundo: 'EAF5D6' };
-  const resta = Math.round((new Date(f) - new Date(h)) / 86400000);
-  return { t: resta === 0 ? 'Em andamento · último dia' : `Em andamento · faltam ${resta} dia${resta > 1 ? 's' : ''}`, cor: '8A5A00', fundo: 'FFF1D6' };
-}
-const calDias = p => Math.round((p.fim - p.ini) / 86400000) + 1;
-
-// Texto do período de uma pendência ("Semana 1 (01 a 08/11)"), pelo nome do indicador
-function periodoDaPendencia(indicador, mes, status) {
-  if (!mes) return '';
-  const n = normaliza(indicador);
-  if (!/OBSERVA|INSPE/.test(n) || /(^|[^A-Z])AC(OES|AO)\b/.test(n)) return '';   // só os indicadores de observação e inspeção
-  const c = calendarioDoMes(mes);
-  const fx = p => `${calDM(p.ini)} a ${calDM(p.fim)}`;
-  let x = n.match(/SEMANA\s*(\d)/);
-  if (x && c.semanas[+x[1] - 1]) return fx(c.semanas[+x[1] - 1]);
-  x = n.match(/([12])\s*[ºª°O]?\s*QUINZENA/);
-  if (x) return fx(c.quinzenas[+x[1] - 1]);
-  if (/QUINZENAL/.test(n)) {          // indicador único das 2 quinzenas: descobre pela data do "A realizar até"
-    const d = String(status || '').match(/(\d{2})\/(\d{2})/);
-    if (d) return fx(c.quinzenas[+d[1] <= 15 ? 0 : 1]);
-    return `${fx(c.quinzenas[0])} ou ${fx(c.quinzenas[1])}`;
-  }
-  if (/MENSAL/.test(n)) return fx(c.mes);
-  if (/TRIMESTRAL/.test(n)) return fx(c.trimestre);
-  return '';
-}
-
-function slideCalendario(pptx, info) {
-  if (!info.mes) return;
-  const c = calendarioDoMes(info.mes), hoje = new Date();
-  const s = pptx.addSlide();
-  cabecalhoGerencia(pptx, s, { gerNome: 'Calendário de observações e inspeções', dirNome: 'Mesma regra dos dashboards de Observação e Inspeção' }, info, false);
-  s.addText([
-    { text: `Situação em ${calDM(hoje)}/${hoje.getFullYear()}`, options: { bold: true, color: COR.verde } },
-    { text: '   |   uma realização dentro do período cumpre a observação; na inspeção, conta até a meta do colaborador', options: { color: COR.muted } }
-  ], { x: 0.5, y: 1.22, w: 12.33, h: 0.35, fontFace: FONTE, fontSize: 12, margin: 0, valign: 'middle' });
-
-  const caixa = (x, y, w, h, titulo, p) => {
-    const st = calSituacao(p, hoje);
-    const atual = st.t.startsWith('Em andamento');
-    s.addShape(pptx.ShapeType.rect, { x, y, w, h, fill: { color: atual ? 'FFFBF2' : 'FFFFFF' }, line: { color: atual ? 'FDB952' : COR.linha, width: atual ? 2 : 0.75 } });
-    s.addShape(pptx.ShapeType.rect, { x, y, w: 0.07, h, fill: { color: atual ? 'FDB952' : (st.t === 'Encerrado' ? 'B8C4BC' : COR.verde) }, line: { type: 'none' } });
-    s.addText(titulo, { x: x + 0.18, y: y + 0.08, w: w - 0.3, h: 0.3, fontFace: FONTE, fontSize: 12, bold: true, color: COR.tinta, margin: 0 });
-    s.addText(`${calDM(p.ini)} (${CAL_DSEM[p.ini.getDay()]}) a ${calDM(p.fim)} (${CAL_DSEM[p.fim.getDay()]})`,
-      { x: x + 0.18, y: y + 0.4, w: w - 0.3, h: 0.3, fontFace: FONTE, fontSize: 13, color: COR.verde, bold: true, margin: 0 });
-    const wc = Math.min(2.4, w - 0.95);
-    s.addText(`${calDias(p)} dias`, { x: x + 0.18, y: y + 0.72, w: 0.7, h: 0.26, fontFace: FONTE, fontSize: 9.5, color: COR.muted, margin: 0, valign: 'middle' });
-    const txt = wc < 2 && st.t.startsWith('Em andamento') ? st.t.replace('Em andamento · ', '').replace(/^f/, 'F').replace(/^ú/, 'Ú') : st.t;
-    s.addText(txt, { x: x + w - wc - 0.12, y: y + 0.72, w: wc, h: 0.26, fontFace: FONTE, fontSize: 9, bold: true, color: st.cor, fill: { color: st.fundo }, align: 'center', valign: 'middle', margin: 0 });
-  };
-  const linha = (y, rotulo, itens, titulos) => {
-    s.addText(rotulo, { x: 0.5, y, w: 1.55, h: 1.05, fontFace: FONTE, fontSize: 12, bold: true, color: COR.verde, margin: 0, valign: 'middle' });
-    const w = (12.83 - 2.1 - 0.15 * (itens.length - 1)) / itens.length;
-    itens.forEach((p, i) => caixa(2.1 + i * (w + 0.15), y, w, 1.05, titulos[i], p));
-  };
-  linha(1.75, 'Semanal', c.semanas, c.semanas.map(p => 'Semana ' + p.n));
-  linha(3.0, 'Quinzenal', c.quinzenas, ['1ª quinzena', '2ª quinzena']);
-  linha(4.25, 'Mensal e\ntrimestral', [c.mes, c.trimestre], [info.mesNome, c.trimestre.rotulo]);
-
-  s.addText('Como as semanas são contadas: de segunda a domingo, sem passar para o mês seguinte. A Semana 1 vai do dia 1 até o primeiro domingo do mês (se esse domingo cair até o dia 5, ela vai até o domingo seguinte). A Semana 4 vai até o último dia do mês, por isso pode ter mais de 7 dias. A quinzena é do dia 1 ao 15 e do dia 16 ao fim do mês.',
-    { x: 0.5, y: 5.55, w: 12.33, h: 0.85, fontFace: FONTE, fontSize: 10, color: COR.muted, margin: [6, 10, 6, 10], fill: { color: COR.zebra }, valign: 'middle' });
-}
-
 function slidesGerencia(pptx, g, info) {
   const paginas = [];
   for (let i = 0; i < g.linhas.length; i += LINHAS_POR_SLIDE) paginas.push(g.linhas.slice(i, i + LINHAS_POR_SLIDE));
@@ -2256,10 +1853,6 @@ function slidesGerencia(pptx, g, info) {
 
   slidesPendencias(pptx, g, info);
   slidesCoachingSemestre(pptx, g, info);
-  if (document.getElementById('f-info')?.checked !== false) {
-    slidesEPI(pptx, g, info, 'EPI');
-    slidesEPI(pptx, g, info, 'HIDROREPELENTE');
-  }
 }
 
 function novoPptx(titulo) {
@@ -2307,7 +1900,7 @@ async function gerarPowerPoint() {
 
     // Capa específica de uma gerência
     const infoGerencia = g => ({
-      mes, mesNome, safraNome, gerNome: g.gerNome, dirNome: g.dirNome, uniNome: g.uniNome, nGer: 1, media: g.ip
+      mesNome, safraNome, gerNome: g.gerNome, dirNome: g.dirNome, uniNome: g.uniNome, nGer: 1, media: g.ip
     });
 
     if (modoArquivo() === 'separado' && dados.length > 1) {
@@ -2319,7 +1912,6 @@ async function gerarPowerPoint() {
         const info = infoGerencia(g);
         const pptx = novoPptx(`Índice de Prevenção - VIDAS — ${mesNome} — ${g.gerNome}`);
         slideCapa(pptx, info);
-        if (document.getElementById('f-calendario')?.checked !== false) slideCalendario(pptx, info);
         slidesGerencia(pptx, g, info);
         const nomeArq = `IP_VIDAS_${mes}_${slugArq(g.gerNome)}${g.uniNome ? '_' + slugArq(g.uniNome) : ''}.pptx`;
         await pptx.writeFile({ fileName: nomeArq });
@@ -2334,7 +1926,7 @@ async function gerarPowerPoint() {
       // ── Um arquivo único (1 gerência marcada usa a capa da gerência)
       const unica = dados.length === 1;
       const info = unica ? infoGerencia(dados[0]) : {
-        mes, mesNome, safraNome,
+        mesNome, safraNome,
         dirNome: dir ? dir.nome : 'Todas as Diretorias',
         nGer: dados.length,
         media: dados.reduce((s, g) => s + g.ip, 0) / dados.length
@@ -2342,7 +1934,6 @@ async function gerarPowerPoint() {
       progresso(85, 'Montando os slides...');
       const pptx = novoPptx(`Índice de Prevenção - VIDAS — ${mesNome} — ${info.gerNome || info.dirNome}`);
       slideCapa(pptx, info);
-        if (document.getElementById('f-calendario')?.checked !== false) slideCalendario(pptx, info);
       dados.forEach(g => slidesGerencia(pptx, g, info));
 
       progresso(95, 'Salvando o arquivo...');
@@ -2394,6 +1985,17 @@ function anoDaSafraParaMes(safraTxt, mesNum) {
   if (!m) return null;
   const anoIni = parseInt(m[1], 10), anoFim = parseInt(m[2], 10);
   return mesNum >= 4 ? anoIni : anoFim;
+}
+
+// "A realizar até dd/mm/aaaa" com prazo DEPOIS do fim do mês da linha (ex.: trimestral
+// de out–dez exportado em novembro): ainda não venceu, então não entra como previsto
+// nem como pendência naquele mês — entra no mês do prazo.
+function prazoDepoisDoMes(status, mes) {
+  const m = String(status || '').match(/a\s+realizar\s+at[eé]\s+(\d{1,2})\/(\d{1,2})\/(\d{2,4})/i);
+  if (!m || !/^\d{4}-\d{2}$/.test(mes || '')) return false;
+  let ano = parseInt(m[3], 10); if (ano < 100) ano += 2000;
+  const [a, n] = mes.split('-').map(Number);
+  return ano * 100 + parseInt(m[2], 10) > a * 100 + n;
 }
 
 function montarMes(l) {
@@ -2538,7 +2140,9 @@ async function importarPlanilhaWecheckInspecoes(evento) {
       const meta = parseFloat(campo(l, ['META', 'Meta Dinamica Safra total geral', 'Meta', 'PREVISTO', 'Previsto'])) || 0;
       const real = parseFloat(campo(l, ['REALIZADO', 'Realizado_AteHoje', 'Realizado'])) || 0;
       const chave = gerNome + '|' + unidadeNome + '|' + mes + '|' + nomeIndicador;
-      if (!grupos[chave]) grupos[chave] = { gerNome, unidadeNome, mes, safraTxt, nomeIndicador, previsto: 0, realizado: 0, pessoas: [] };
+      if (!grupos[chave]) grupos[chave] = { gerNome, unidadeNome, mes, safraTxt, nomeIndicador, previsto: 0, realizado: 0, pessoas: [], adiados: 0 };
+      const statusLinha = (campo(l, ['STATUS']) || '').toString().replace(/^●\s*/, '').trim();
+      if (!real && prazoDepoisDoMes(statusLinha, mes)) { grupos[chave].adiados++; return; }
       grupos[chave].previsto += meta;
       grupos[chave].realizado += real;
       grupos[chave].pessoas.push({
@@ -2621,6 +2225,7 @@ async function importarPlanilhaWecheckInspecoes(evento) {
       else {
         mesclados[chave].previsto += p.previsto;
         mesclados[chave].realizado += p.realizado;
+        mesclados[chave].adiados = (mesclados[chave].adiados || 0) + (p.adiados || 0);
         mesclados[chave].pessoas = (mesclados[chave].pessoas || []).concat(p.pessoas || []);
       }
     });
@@ -2661,7 +2266,7 @@ async function mostrarPreviaImportacaoV2(prontos, nomeArquivo, familiaIndicadore
       <td style="padding:6px 10px;border-bottom:1px solid #eee">${g.nomeIndicador}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center">${g.previsto}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center">${g.realizado}</td>
-      <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center;font-weight:600">${pct.toFixed(1)}%</td>
+      <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center;font-weight:600">${(g.adiados && !g.previsto && !g.realizado) ? '<span style="font-weight:400;color:#666">prazo no próximo mês</span>' : pct.toFixed(1) + '%'}</td>
     </tr>`;
   }).join('');
 
@@ -2738,7 +2343,7 @@ async function gravarImportacaoWecheck(prontos, familiaIndicadores) {
     if (!safraId) { semSafra.push(g); return; }
     const chave = g.gerId + '|' + safraId + '|' + g.mes;
     if (!porLancamento[chave]) porLancamento[chave] = { gerId: g.gerId, safraId, mes: g.mes, itens: [] };
-    porLancamento[chave].itens.push({ indicador_id: g.indicadorId, previsto: g.previsto, realizado: g.realizado, peso: g.peso, pessoas: g.pessoas || [] });
+    porLancamento[chave].itens.push({ indicador_id: g.indicadorId, previsto: g.previsto, realizado: g.realizado, peso: g.peso, pessoas: g.pessoas || [], adiados: g.adiados || 0 });
   });
 
   if (semSafra.length) {
@@ -2765,7 +2370,7 @@ async function gravarImportacaoWecheck(prontos, familiaIndicadores) {
       const k = it.indicador_id;
       if (!porInd[k]) porInd[k] = { ...it, pessoas: [...(it.pessoas || [])] };
       else {
-        porInd[k].previsto += it.previsto; porInd[k].realizado += it.realizado;
+        porInd[k].previsto += it.previsto; porInd[k].realizado += it.realizado; porInd[k].adiados = (porInd[k].adiados || 0) + (it.adiados || 0);
         porInd[k].pessoas.push(...(it.pessoas || []));
         console.warn('Indicador repetido no mesmo lançamento foi somado:', chave, k);
       }
@@ -2790,11 +2395,11 @@ async function gravarImportacaoWecheck(prontos, familiaIndicadores) {
       const idsIndicadores = grupo.itens.map(it => it.indicador_id);
       const { error: eDel } = await sb.from('lancamento_itens').delete().eq('lancamento_id', lancId).in('indicador_id', idsIndicadores);
       if (eDel) throw new Error('não consegui apagar os itens antigos: ' + eDel.message);
-      const novasLinhas = grupo.itens.map(it => ({
+      const novasLinhas = grupo.itens.filter(it => !(it.adiados && !it.previsto && !it.realizado)).map(it => ({
         lancamento_id: lancId, indicador_id: it.indicador_id,
         previsto: it.previsto, realizado: it.realizado
       }));
-      const { error: eItens } = await sb.from('lancamento_itens').insert(novasLinhas);
+      const { error: eItens } = novasLinhas.length ? await sb.from('lancamento_itens').insert(novasLinhas) : { error: null };
       if (eItens) {
         // 23505 = já existe item desse indicador (o delete acima não removeu): atualiza no lugar
         if (eItens.code !== '23505' && !String(eItens.message || '').includes('duplicate')) throw eItens;
@@ -2932,7 +2537,9 @@ async function importarPlanilhaWecheckObservacoes(evento) {
       const meta = parseFloat(campo(l, ['META', 'Meta', 'PREVISTO', 'Previsto'])) || 0;
       const real = parseFloat(campo(l, ['REALIZADO', 'Realizado'])) || 0;
       const chave = gerNome + '|' + unidadeNome + '|' + mes + '|' + nomeIndicador;
-      if (!grupos[chave]) grupos[chave] = { gerNome, unidadeNome, mes, safraTxt, nomeIndicador, previsto: 0, realizado: 0, pessoas: [] };
+      if (!grupos[chave]) grupos[chave] = { gerNome, unidadeNome, mes, safraTxt, nomeIndicador, previsto: 0, realizado: 0, pessoas: [], adiados: 0 };
+      const statusLinha = (campo(l, ['STATUS']) || '').toString().replace(/^●\s*/, '').trim();
+      if (!real && prazoDepoisDoMes(statusLinha, mes)) { grupos[chave].adiados++; return; }
       grupos[chave].previsto += meta;
       grupos[chave].realizado += real;
       grupos[chave].pessoas.push({
@@ -2998,6 +2605,7 @@ async function importarPlanilhaWecheckObservacoes(evento) {
       else {
         mesclados[chave].previsto += p.previsto;
         mesclados[chave].realizado += p.realizado;
+        mesclados[chave].adiados = (mesclados[chave].adiados || 0) + (p.adiados || 0);
         mesclados[chave].pessoas = (mesclados[chave].pessoas || []).concat(p.pessoas || []);
       }
     });
@@ -3035,7 +2643,7 @@ async function mostrarPreviaImportacaoObsV2(prontos, nomeArquivo) {
       <td style="padding:6px 10px;border-bottom:1px solid #eee">${g.nomeIndicador}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center">${g.previsto}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center">${g.realizado}</td>
-      <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center;font-weight:600">${pct.toFixed(1)}%</td>
+      <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center;font-weight:600">${(g.adiados && !g.previsto && !g.realizado) ? '<span style="font-weight:400;color:#666">prazo no próximo mês</span>' : pct.toFixed(1) + '%'}</td>
     </tr>`;
   }).join('');
 
@@ -3105,7 +2713,7 @@ async function gravarImportacaoWecheckObs(prontos) {
     if (!safraId) { semSafra.push(g); return; }
     const chave = g.gerId + '|' + safraId + '|' + g.mes;
     if (!porLancamento[chave]) porLancamento[chave] = { gerId: g.gerId, safraId, mes: g.mes, itens: [] };
-    porLancamento[chave].itens.push({ indicador_id: g.indicadorId, previsto: g.previsto, realizado: g.realizado, peso: g.peso, pessoas: g.pessoas || [] });
+    porLancamento[chave].itens.push({ indicador_id: g.indicadorId, previsto: g.previsto, realizado: g.realizado, peso: g.peso, pessoas: g.pessoas || [], adiados: g.adiados || 0 });
   });
   if (semSafra.length) console.warn(semSafra.length + ' grupo(s) sem safra reconhecida:', semSafra);
 
@@ -3128,11 +2736,11 @@ async function gravarImportacaoWecheckObs(prontos) {
 
       const idsIndicadores = grupo.itens.map(it => it.indicador_id);
       await sb.from('lancamento_itens').delete().eq('lancamento_id', lancId).in('indicador_id', idsIndicadores);
-      const novasLinhas = grupo.itens.map(it => ({
+      const novasLinhas = grupo.itens.filter(it => !(it.adiados && !it.previsto && !it.realizado)).map(it => ({
         lancamento_id: lancId, indicador_id: it.indicador_id,
         previsto: it.previsto, realizado: it.realizado
       }));
-      const { error: eItens } = await sb.from('lancamento_itens').insert(novasLinhas);
+      const { error: eItens } = novasLinhas.length ? await sb.from('lancamento_itens').insert(novasLinhas) : { error: null };
       if (eItens) throw eItens;
 
       await sb.from('lancamento_pendencias').delete().eq('lancamento_id', lancId).in('indicador_id', idsFamiliaObs);
@@ -3358,6 +2966,7 @@ async function importarPlanilhaWecheckPlanoAcao(evento) {
       else {
         mesclados[chave].previsto += p.previsto;
         mesclados[chave].realizado += p.realizado;
+        mesclados[chave].adiados = (mesclados[chave].adiados || 0) + (p.adiados || 0);
         mesclados[chave].pessoas = (mesclados[chave].pessoas || []).concat(p.pessoas || []);
       }
     });
@@ -3631,7 +3240,7 @@ async function gravarImportacaoWecheckPA(prontos) {
     if (!safraId) { semSafra.push(g); return; }
     const chave = g.gerId + '|' + safraId + '|' + g.mes;
     if (!porLancamento[chave]) porLancamento[chave] = { gerId: g.gerId, safraId, mes: g.mes, itens: [] };
-    porLancamento[chave].itens.push({ indicador_id: g.indicadorId, previsto: g.previsto, realizado: g.realizado, peso: g.peso, pessoas: g.pessoas || [] });
+    porLancamento[chave].itens.push({ indicador_id: g.indicadorId, previsto: g.previsto, realizado: g.realizado, peso: g.peso, pessoas: g.pessoas || [], adiados: g.adiados || 0 });
   });
   if (semSafra.length) console.warn(semSafra.length + ' grupo(s) sem safra reconhecida:', semSafra);
 
@@ -3655,11 +3264,11 @@ async function gravarImportacaoWecheckPA(prontos) {
       const idsIndicadores = grupo.itens.map(it => it.indicador_id);
       const { error: eDel } = await sb.from('lancamento_itens').delete().eq('lancamento_id', lancId).in('indicador_id', idsIndicadores);
       if (eDel) throw new Error('não consegui apagar os itens antigos: ' + eDel.message);
-      const novasLinhas = grupo.itens.map(it => ({
+      const novasLinhas = grupo.itens.filter(it => !(it.adiados && !it.previsto && !it.realizado)).map(it => ({
         lancamento_id: lancId, indicador_id: it.indicador_id,
         previsto: it.previsto, realizado: it.realizado
       }));
-      const { error: eItens } = await sb.from('lancamento_itens').insert(novasLinhas);
+      const { error: eItens } = novasLinhas.length ? await sb.from('lancamento_itens').insert(novasLinhas) : { error: null };
       if (eItens) throw eItens;
 
       // Tipos de plano de ação que existiam neste lançamento mas não vieram no relatório
@@ -6847,21 +6456,6 @@ async function importarPlanilhaExamesPeriodicos(evento) {
       return;
     }
 
-    const nomeResumo = arquivos.length === 1 ? arquivos[0].name : arquivos.length + ' arquivos selecionados';
-    await prepararGravacaoExames(listaGrupos, nomeResumo);
-  } catch (err) {
-    console.error(err);
-    alert('Erro ao ler a(s) planilha(s): ' + err.message +
-      '\nConfira se a planilha tem as colunas GERENCIA, "Mes Nome", Safra, "Total Previsto Inicial", "Total Realizado".');
-  } finally {
-    evento.target.value = '';
-  }
-}
-
-// Casa cada grupo (gerência × unidade × mês) com a gerência do sistema, junta os grupos
-// que caem na MESMA gerência e mês (ex.: gerência única JB/PB que veio separada por
-// unidade) e abre a prévia. Usada pela planilha e pela apuração direto do painel.
-async function prepararGravacaoExames(listaGrupos, nomeResumo) {
     const [{ data: gers }, { data: unids }, { data: inds }] = await Promise.all([
       sb.from('gerencias').select('id,nome,unidade_id').eq('ativo', true),
       sb.from('unidades').select('id,nome'),
@@ -6916,99 +6510,14 @@ async function prepararGravacaoExames(listaGrupos, nomeResumo) {
     }
     if (!prontos.length) { alert('Nenhum grupo pôde ser importado.'); return; }
 
-    // junta grupos da mesma gerência/mês/safra (senão o mesmo indicador seria gravado duas vezes)
-    const juntos = {};
-    prontos.forEach(g => {
-      const k = g.gerId + '|' + g.mes + '|' + g.safraTxt;
-      if (!juntos[k]) juntos[k] = { ...g, pessoas: [...(g.pessoas || [])] };
-      else { juntos[k].previsto += g.previsto; juntos[k].realizado += g.realizado; juntos[k].pessoas.push(...(g.pessoas || [])); }
-    });
-    const lista = Object.values(juntos).sort((a, b) => (a.mes < b.mes ? -1 : a.mes > b.mes ? 1 : a.gerNome.localeCompare(b.gerNome, 'pt-BR')));
-    await mostrarPreviaImportacaoV2(lista, nomeResumo);
-}
-
-// ===== Exames Periódicos direto do painel (sem planilha) =====
-// O painel de Exames Periódicos (tkichelewski-web.github.io/exames) é atualizado da Senior
-// pelo Power BI 4x por dia e publica as linhas na tabela exames_snapshot (só usuário logado lê).
-// Linha: [unidade, diretoria, gerencia, matricula, nome, safra "26/27", ano, mes, previsto, realizado, situacao]
-function abrirApuracaoExames() {
-  _importAtual = 'exames';
-  _gravacao = { meses: new Set(), gers: new Set() };
-  const hojeMes = new Date().toISOString().substring(0, 7);
-  const ov = document.createElement('div');
-  ov.id = 'overlay-exames';
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
-  ov.innerHTML = `
-    <div style="background:#fff;border-radius:10px;max-width:560px;width:94%;padding:24px;">
-      <h3 style="margin:0 0 4px;color:#07583C">Exames Periódicos — apurar do painel</h3>
-      <p style="color:#666;font-size:13px;margin:0 0 14px;line-height:1.5">
-        Lê os exames clínicos periódicos do painel (Senior via Power BI, sem planilha) e grava o indicador
-        <b>${NOME_IND_EXAME_PERIODICO}</b> por gerência e mês. Nada é salvo antes de você confirmar na prévia.
-      </p>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
-        <div><label style="display:block;font-size:12px;color:#666;margin-bottom:4px">Safra</label>
-          <select id="ex-safra" style="padding:8px;border-radius:6px;border:1px solid #ccc;min-width:150px">
-            ${safrasData.map(s => `<option value="${s.id}">${s.nome}</option>`).join('')}
-          </select></div>
-        <div><label style="display:block;font-size:12px;color:#666;margin-bottom:4px">Mês</label>
-          <select id="ex-mes" style="padding:8px;border-radius:6px;border:1px solid #ccc;min-width:190px"></select></div>
-      </div>
-      <div style="text-align:right;margin-top:18px">
-        <button onclick="document.getElementById('overlay-exames').remove()" style="padding:8px 16px;border-radius:6px;border:1px solid #ccc;background:#fff;cursor:pointer;margin-right:8px">Cancelar</button>
-        <button id="ex-btn" onclick="carregarPreviaExames()" style="padding:8px 16px;border-radius:6px;border:none;background:#07583C;color:#fff;cursor:pointer">Carregar prévia</button>
-      </div>
-    </div>`;
-  document.body.appendChild(ov);
-  const selS = document.getElementById('ex-safra'), selM = document.getElementById('ex-mes');
-  const montarMeses = () => {
-    const safra = safrasData.find(s => s.id === parseInt(selS.value, 10));
-    const meses = getMesesSafra(safra).filter(m => m.val <= hojeMes);
-    selM.innerHTML = meses.map(m => `<option value="${m.val}">${m.nome}</option>`).join('') +
-      (meses.length ? '<option value="todos">Todos até o mês atual</option>' : '');
-    const atual = meses.find(m => m.val === hojeMes);
-    selM.value = atual ? atual.val : (meses.length ? meses[meses.length - 1].val : '');
-  };
-  selS.onchange = montarMeses; montarMeses();
-}
-
-async function carregarPreviaExames() {
-  const btn = document.getElementById('ex-btn');
-  const safra = safrasData.find(s => s.id === parseInt(document.getElementById('ex-safra').value, 10));
-  const mesSel = document.getElementById('ex-mes').value;
-  if (!safra || !mesSel) { alert('Escolha a safra e o mês.'); return; }
-  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Lendo o painel...';
-  try {
-    const { data, error } = await sbSafe(() => sb.from('exames_snapshot').select('atualizado,linhas').eq('id', 1).maybeSingle());
-    if (error) throw new Error('exames_snapshot: ' + error.message);
-    if (!data) throw new Error('o painel de exames ainda não publicou dados (ou seu usuário não tem acesso).');
-    const safraCurta = String(safra.ano_ini).slice(2) + '/' + String(safra.ano_fim).slice(2);
-    const safraTxt = safra.ano_ini + '/' + safra.ano_fim;
-    const hojeMes = new Date().toISOString().substring(0, 7);
-    const grupos = {};
-    (data.linhas || []).forEach(l => {
-      const un = l[0], ger = l[2], nome = l[4], sf = l[5], ano = l[6], mesNum = l[7], prev = l[8], real = l[9], sit = l[10];
-      if (sf !== safraCurta) return;
-      const mes = ano + '-' + String(mesNum).padStart(2, '0');
-      if (mesSel === 'todos' ? mes > hojeMes : mes !== mesSel) return;
-      const gerNome = (ger || '').toString().trim();
-      if (!gerNome) return;
-      const k = gerNome + '|' + un + '|' + mes;
-      if (!grupos[k]) grupos[k] = { gerNome, unidadeNome: un || '', mes, safraTxt, nomeIndicador: NOME_IND_EXAME_PERIODICO, previsto: 0, realizado: 0, pessoas: [] };
-      grupos[k].previsto += prev || 0;
-      grupos[k].realizado += real || 0;
-      grupos[k].pessoas.push({ nome: nome || '', cargo: '', matricula: '', status: sit || '' });
-    });
-    const lista = Object.values(grupos);
-    if (!lista.length) { alert('O painel não tem exames para ' + (mesSel === 'todos' ? 'a safra ' + safra.nome : mesSel) + '.'); return; }
-    const quando = new Date(data.atualizado).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-    registrarLog('info', 'Exames Periódicos', 'lido do painel (dados de ' + quando + ')');
-    document.getElementById('overlay-exames').remove();
-    await prepararGravacaoExames(lista, 'painel de Exames (dados de ' + quando + ')');
-  } catch (e) {
-    alert('Não foi possível ler o painel de exames: ' + (e.message || e));
-    registrarLog('erro', 'Exames Periódicos', e.message || String(e));
+    const nomeResumo = arquivos.length === 1 ? arquivos[0].name : arquivos.length + ' arquivos selecionados';
+    await mostrarPreviaImportacaoV2(prontos, nomeResumo);
+  } catch (err) {
+    console.error(err);
+    alert('Erro ao ler a(s) planilha(s): ' + err.message +
+      '\nConfira se a planilha tem as colunas GERENCIA, "Mes Nome", Safra, "Total Previsto Inicial", "Total Realizado".');
   } finally {
-    if (document.getElementById('ex-btn')) { btn.disabled = false; btn.textContent = 'Carregar prévia'; }
+    evento.target.value = '';
   }
 }
 
@@ -7232,74 +6741,25 @@ const hbQuem=r=>((r.usuario||'').split(' ')[0]||'alguém').replace(/^(.)(.*)$/,(
   const imp=main.querySelector('section.painel'),ppt=hbEl('painel-ppt'),log=imp.querySelector('.log');
   const nav=document.createElement('nav');nav.className='hb-nav';nav.setAttribute('aria-label','Funções do Hub');
   nav.innerHTML=`<button data-v="fontes" class="on"><b>Atualizar o IP</b><small>Importar e apurar as fontes</small><span class="hb-badge" id="hb-badge"></span></button>
-   <button data-v="info"><b>Informações complementares</b><small>Dados informativos, fora do IP</small></button>
    <button data-v="apresentacao"><b>Apresentação semanal</b><small>Gerar o PowerPoint por gerência</small></button>
    <button data-v="historico"><b>Histórico</b><small>Quem atualizou o quê</small></button>`;
   const cont=document.createElement('div');cont.className='hb-cont';
   const vF=document.createElement('section');vF.id='hb-v-fontes';vF.className='hb-vista';
   vF.innerHTML=`<div class="hb-cab"><h2>Atualizar o IP</h2><p>Cada fonte alimenta indicadores do IP. Atualize as que estão desatualizadas antes de gerar a apresentação. Cada importação mostra uma prévia antes de gravar.</p></div><div id="hb-fontes"></div>`;
-  const vI=document.createElement('section');vI.id='hb-v-info';vI.className='hb-vista';vI.hidden=true;
-  vI.innerHTML=`<div class="hb-cab"><h2>Informações complementares</h2><p>Dados informativos que <b>não entram no cálculo do IP</b>. Eles geram slides próprios de cada gerência na apresentação semanal (dá para desmarcar na hora de gerar). Cada importação substitui os meses que vierem no arquivo.</p></div><div id="hb-info"></div><div id="hb-info-resumo"></div>`;
   const vA=document.createElement('section');vA.id='hb-v-apresentacao';vA.className='hb-vista';vA.hidden=true;vA.appendChild(ppt);
   const vH=document.createElement('section');vH.id='hb-v-historico';vH.className='hb-vista';vH.hidden=true;
   vH.innerHTML='<div class="hb-cab"><h2>Histórico</h2><p>Últimas atualizações feitas pelo Hub, de toda a equipe.</p></div>';vH.appendChild(log);
   imp.hidden=true;
-  cont.append(vF,vI,vA,vH);main.append(nav,cont);
+  cont.append(vF,vA,vH);main.append(nav,cont);
   nav.querySelectorAll('button').forEach(b=>b.onclick=()=>hbIr(b.dataset.v));
   document.querySelectorAll('.tour-menu,.btn-portal').forEach(e=>e.remove());
 })();
 function hbIr(v){hbVista=v;document.querySelectorAll('.hb-nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  ['fontes','info','apresentacao','historico'].forEach(x=>hbEl('hb-v-'+x).hidden=x!==v);if(v==='info')hbResumoInfo();if(v!=='fontes')hbFechar();window.scrollTo({top:0,behavior:'smooth'})}
-
-/* ---------- Informações complementares (EPI, hidrorepelente...) ---------- */
-let hbInfoTipo='EPI',hbInfoMes=null;
-function hbRenderInfo(){
-  const box=hbEl('hb-info');if(!box)return;
-  const E=Object.entries(IMPORTACOES).filter(([,c])=>c.grupo==='info');
-  box.innerHTML=`<div class="rg-wrap"><table class="rg-tbl"><thead><tr><th>Informação</th><th>Última atualização</th><th>Situação</th><th></th></tr></thead><tbody>${E.map(([k,c])=>{const e=hbEst(k),r=hbUlt[k];
-    return `<tr><td><b>${esc(c.titulo.replace(/\s*\(informativo\)/i,''))}</b><div class="rg-sub">Envia um arquivo .xlsx · relatório de termos de entrega</div></td>
-     <td><span class="hb-ult">${r?`${quandoTexto(r.criado_em)} por ${esc(hbQuem(r))}${r.meses?' · '+esc(resumoMeses(r.meses)):''}`:'<span class="rg-mut">—</span>'}</span></td>
-     <td><span class="rg-sit ${r?(e.k==='ok'?'ok':'atencao'):'atencao'}">${r?esc(e.t):'Ainda não importada'}</span></td>
-     <td class="rg-act"><button class="btn btn-sec" id="btn-${k}" onclick="document.getElementById(IMPORTACOES['${k}'].input).click()">Enviar arquivo</button></td></tr>`}).join('')}</tbody></table></div>`;
-  if(hbVista==='info')hbResumoInfo();
-}
-let _hbInfoSeq=0;
-async function hbResumoInfo(){
-  const box=hbEl('hb-info-resumo');if(!box)return;
-  if(!hbInfoMes){const d=new Date();hbInfoMes=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
-  const seq=++_hbInfoSeq,tipo=hbInfoTipo,rot=TIPOS_TERMO[tipo].rotulo;
-  const topo=`<div class="hbi-bar"><h3>Resumo do mês</h3>
-    <div class="hbi-seg">${Object.entries(TIPOS_TERMO).map(([k,t])=>`<button class="${k===tipo?'on':''}" onclick="hbInfoTipo='${k}';hbResumoInfo()">${t.rotulo}</button>`).join('')}</div>
-    <label class="hbi-mes">Mês <input type="month" value="${hbInfoMes}" onchange="hbInfoMes=this.value;hbResumoInfo()"></label></div>`;
-  box.innerHTML=`<div class="rg-wrap hbi">${topo}<p class="rg-sub hbi-pad">Carregando...</p></div>`;
-  const linhas=[];
-  for(let de=0;;de+=1000){
-    const{data,error}=await sbSafe(()=>sb.from('epi_termos').select('gerencia_id,gerencia_txt,status,motivo_cat,gerencias(nome,unidades(nome))').eq('tipo',tipo).eq('mes',hbInfoMes).order('id').range(de,de+999));
-    if(seq!==_hbInfoSeq)return;
-    if(error){box.innerHTML=`<div class="rg-wrap hbi">${topo}<p class="rg-sub hbi-pad">Não consegui ler os termos: ${esc(error.message)}</p></div>`;return}
-    linhas.push(...(data||[]));if(!data||data.length<1000)break}
-  if(!linhas.length){box.innerHTML=`<div class="rg-wrap hbi">${topo}<p class="rg-sub hbi-pad">Nenhum termo de ${esc(rot)} importado para ${esc(mesCurto(hbInfoMes))}.</p></div>`;return}
-  const T={total:0,ACEITO:0,PENDENTE:0,REJEITADO:0},G={},M={};
-  linhas.forEach(t=>{const st=t.status==='ACEITO'||t.status==='REJEITADO'?t.status:'PENDENTE';T.total++;T[st]++;
-    const nome=t.gerencias?t.gerencias.nome+(t.gerencias.unidades&&!/[-–]\s*(JB|PB)$/.test(t.gerencias.nome)?' ('+t.gerencias.unidades.nome+')':''):(t.gerencia_txt||'—')+' · sem gerência no IP';
-    const g=G[nome]=G[nome]||{total:0,ACEITO:0,PENDENTE:0,REJEITADO:0};g.total++;g[st]++;
-    if(st==='REJEITADO')M[t.motivo_cat||'Outros']=(M[t.motivo_cat||'Outros']||0)+1});
-  const pct=(n,t)=>t?Math.round(n/t*100)+'%':'—';
-  const card=(n,r,c)=>`<div class="hbi-k ${c}"><b>${n}</b><small>${r}</small></div>`;
-  const gs=Object.entries(G).sort((a,b)=>b[1].REJEITADO-a[1].REJEITADO||b[1].PENDENTE-a[1].PENDENTE||a[0].localeCompare(b[0],'pt-BR'));
-  const ms=Object.entries(M).sort((a,b)=>b[1]-a[1]);
-  box.innerHTML=`<div class="rg-wrap hbi">${topo}
-   <div class="hbi-ks">${card(T.total,'Termos enviados','ne')}${card(T.ACEITO+' <span>'+pct(T.ACEITO,T.total)+'</span>','Aceitos','ok')}${card(T.PENDENTE,'Pendentes','at')}${card(T.REJEITADO,'Recusados','er')}</div>
-   ${ms.length?`<div class="hbi-mot"><span class="rg-sub">Motivos das recusas:</span> ${ms.map(([m,n])=>`<span class="hbi-chip">${esc(m)} <b>${n}</b></span>`).join('')}</div>`:''}
-   <table class="rg-tbl"><thead><tr><th>Gerência</th><th class="n">Termos</th><th class="n">Aceitos</th><th class="n">Pendentes</th><th class="n">Recusados</th><th class="n">% aceito</th></tr></thead><tbody>
-   ${gs.map(([n,g])=>`<tr><td>${esc(n)}</td><td class="n">${g.total}</td><td class="n">${g.ACEITO}</td><td class="n ${g.PENDENTE?'at':''}">${g.PENDENTE}</td><td class="n ${g.REJEITADO?'er':''}">${g.REJEITADO}</td><td class="n">${pct(g.ACEITO,g.total)}</td></tr>`).join('')}
-   </tbody></table></div>`;
-}
+  ['fontes','apresentacao','historico'].forEach(x=>hbEl('hb-v-'+x).hidden=x!==v);if(v!=='fontes')hbFechar();window.scrollTo({top:0,behavior:'smooth'})}
 
 /* ---------- lista de fontes ---------- */
 renderListaImportacoes=function(){
-  hbRenderInfo();
-  const E=Object.entries(IMPORTACOES).filter(([,c])=>c.grupo!=='info');
+  const E=Object.entries(IMPORTACOES);
   const grp={todos:()=>true,pend:([k])=>hbEst(k).k==='pend',ok:([k])=>hbEst(k).k==='ok',tela:([,c])=>!!c.acao};
   const cont=Object.fromEntries(Object.keys(grp).map(k=>[k,E.filter(grp[k]).length]));
   const bd=hbEl('hb-badge');if(bd){bd.textContent=cont.pend||'';bd.hidden=!cont.pend}
@@ -7359,15 +6819,14 @@ window.FLCFG={nomeSistema:'Hub de Integração',render:'renderListaImportacoes',
 
 const hbAbreLinha=()=>{if(hbVista!=='fontes')hbIr('fontes');if(!document.querySelector('#rg-panel.open')){const r=document.querySelector('#hb-fontes .rg-row');if(r)r.click()}};
 window.TOURCFG={id:'hub',depois:()=>{hbFechar();hbIr('fontes')},passos:[
- {titulo:'Bem-vindo ao Hub de Integração',texto:'O Hub junta as fontes que alimentam o IP e gera a apresentação semanal. São 11 passos rápidos.'},
- {sel:'.hb-nav',antes:()=>hbIr('fontes'),lado:'direita',titulo:'Menu por função',texto:'<b>Atualizar o IP</b> é o dia a dia. <b>Informações complementares</b> guarda dados que não entram no IP. <b>Apresentação semanal</b> gera o PowerPoint. <b>Histórico</b> mostra quem atualizou o quê. O número vermelho diz quantas fontes precisam de atualização.'},
+ {titulo:'Bem-vindo ao Hub de Integração',texto:'O Hub junta as fontes que alimentam o IP e gera a apresentação semanal. São 10 passos rápidos.'},
+ {sel:'.hb-nav',antes:()=>hbIr('fontes'),lado:'direita',titulo:'Menu por função',texto:'<b>Atualizar o IP</b> é o dia a dia. <b>Apresentação semanal</b> gera o PowerPoint. <b>Histórico</b> mostra quem atualizou o quê. O número vermelho diz quantas fontes precisam de atualização.'},
  {sel:'.fl-cards',titulo:'Os números são filtros',texto:'Clique em <b>Precisam atualizar</b> para ver só as fontes desatualizadas há mais de 7 dias ou que nunca foram atualizadas pelo Hub.'},
  {sel:'#hb-fontes .rg-tbl',titulo:'Uma linha por fonte',texto:'Separadas em <b>relatórios dos dashboards</b> (você envia o .xlsx) e <b>telas do portal</b> (o Hub lê sozinho). A coluna Última atualização mostra quando, quem e de que meses.'},
  {sel:'#hb-fontes .rg-quick',titulo:'Atualizar direto na linha',texto:'<b>Enviar arquivo</b> ou <b>Apurar</b>. Antes de gravar, o Hub sempre mostra uma prévia por gerência e mês para você conferir.'},
  {sel:'#rg-panel',antes:hbAbreLinha,lado:'esquerda',titulo:'Painel da fonte',texto:'Explica como a fonte entra no IP (colunas do arquivo ou regra da apuração) e mostra as últimas atualizações dela.'},
  {sel:'#rg-panel .fl-nav',antes:hbAbreLinha,lado:'esquerda',titulo:'Passe para a próxima',texto:'Use <b>↑ ↓</b> aqui ou no teclado. <b>Esc</b> fecha o painel.'},
- {sel:'#hb-v-info',antes:()=>hbIr('info'),titulo:'Informações complementares',texto:'Termos de entrega de <b>EPI</b> e de <b>hidrorepelente</b>: não entram no cálculo do IP. Envie o relatório aqui e confira o resumo do mês por gerência (aceitos, pendentes, recusados e motivos). Eles viram slides próprios na apresentação.'},
- {sel:'#painel-ppt',antes:()=>hbIr('apresentacao'),titulo:'Apresentação semanal',texto:'Escolha safra, mês e diretoria, marque as gerências e gere um arquivo único ou um por gerência. Logo após a capa entra o <b>calendário de observações e inspeções</b> do mês (mesma regra dos dashboards), e as pendências trazem as datas do período de cada indicador.'},
+ {sel:'#painel-ppt',antes:()=>hbIr('apresentacao'),titulo:'Apresentação semanal',texto:'Escolha safra, mês e diretoria, marque as gerências e gere um arquivo único ou um por gerência.'},
  {sel:'#hb-v-historico .log',antes:()=>hbIr('historico'),titulo:'Histórico',texto:'Todas as atualizações da equipe, e as mensagens desta sessão.'},
  {sel:'.ssma-shell .guia-btn',antes:()=>hbIr('fontes'),titulo:'Pronto!',texto:'Para rever este guia, clique em <b>Como usar</b>. O botão ao lado troca entre o tema claro e o escuro.'}]};
 setTimeout(hbCarregar,300);
