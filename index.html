@@ -665,6 +665,7 @@ html[data-tema=escuro] .proto-bar{background:#44361B;border-color:#9D7226;color:
 <input type="file" id="input-importar-periodico"      accept=".xlsx,.xls,.csv" multiple hidden onchange="executarImportacao('exames', event)">
 <input type="file" id="input-importar-treinamento"    accept=".xlsx,.xls,.csv" multiple hidden onchange="executarImportacao('trein', event)">
 <input type="file" id="input-importar-multas"         accept=".xlsx,.xls" hidden onchange="executarImportacao('multas', event)">
+<input type="file" id="input-importar-rsv"            accept=".csv,.xlsx,.xls" hidden onchange="executarImportacao('rsv', event)">
 
 <script>
 // ═════════════════════════════════════════════════════════════════
@@ -1016,6 +1017,8 @@ const IMPORTACOES = {
             dica: 'Lê a tela Investigação de Acidentes (deflator = SIM). Comitê conforme a classificação e investigação no prazo (7 ou 15 dias). Sem ocorrência = 0 de 0' },
   multas: { grupo: 'outras',  titulo: 'Multas de Trânsito', input: 'input-importar-multas', fn: 'importarBaseMultasIP',
             dica: 'Base_Multas_IP.xlsx do Tratamento de Multas (Gerência, Unidade, Mês, IP). Previsto = 0; realizado = multas com IP = SIM. Sem multa = 0 de 0' },
+  rsv:    { grupo: 'outras',  titulo: 'Regras que Salvam Vidas', input: 'input-importar-rsv', fn: 'importarRegrasSalvamVidas',
+            dica: 'Exportação da lista REGISTRO 8 REGRAS QUE SALVAM VIDAS (SharePoint → Exportar → CSV). Previsto = quebras do mês (últimos 7 dias vão p/ o mês seguinte); realizado = com medida aplicada. Bônus: liderança da mesma gerência, +1 até 5' },
   trein:  { grupo: 'outras',  titulo: 'Matriz de Treinamento', input: 'input-importar-treinamento',  fn: 'importarPlanilhaTreinamento',
             dica: 'UNIDADE, GERÊNCIA, MÊS, SAFRA, PREVISTO, REALIZADO' },
 };
@@ -5515,6 +5518,397 @@ function escolherMesesMultas(meses) {
     ov.querySelector('#mul-cancel').onclick = () => { ov.remove(); resolve(null); };
     ov.querySelector('#mul-ok').onclick = () => { const sel = [...ov.querySelectorAll('.mul-mes:checked')].map(c => c.value); ov.remove(); resolve(sel); };
   });
+}
+
+// ===== Regras que Salvam Vidas -> "Nº de Quebra de Regras que Salvam Vidas" + bônus =====
+// Arquivo: exportação da lista do SharePoint "REGISTRO 8 REGRAS QUE SALVAM VIDAS"
+// (Equipe SSMA → lista → Exportar → Exportar para CSV; também aceita .xlsx).
+//
+// Indicador (por gerência × mês):
+//   previsto  = quebras identificadas no mês;
+//   realizado = dessas, as que já têm medida disciplinar aplicada
+//               (advertência verbal, escrita, suspensão ou desligamento).
+//   Quebra identificada nos ÚLTIMOS 7 DIAS do mês conta no mês seguinte
+//   (dá tempo de aplicar a medida). Gerência com o indicador e sem quebra = 0 de 0.
+//   Gerência: próprio → pela matrícula do abordado no ATIVOS (ou pelo nome);
+//             terceiro / não achado → gerência mais comum da área do abordado na unidade.
+//
+// Bônus (lancamentos.regras_salvas, +1 ponto cada, máx. 5 no mês):
+//   quebra com medida aplicada, identificada por liderança (cargo no ATIVOS com
+//   Gerente, Coordenador, Supervisor, Líder ou Encarregado) da MESMA gerência do abordado.
+//   O ajuste do lançamento é corrigido só na parte do bônus (eventos/acidentes ficam como estão).
+const NOME_IND_RSV = 'Nº de Quebra de Regras que Salvam Vidas';
+const RSV_MEDIDAS_APLICADAS = ['ADVERTENCIA VERBAL', 'ADVERTENCIA ESCRITA', 'SUSPENSAO', 'DESLIGAMENTO'];
+const RSV_CARGOS_LIDERANCA = /GERENTE|COORDENADOR|SUPERVISOR|LIDER|ENCARREGAD/;
+const RSV_BONUS_MAX = 5;
+
+function rsvData(v) {
+  if (v instanceof Date && !isNaN(v)) return v.getFullYear() + '-' + String(v.getMonth() + 1).padStart(2, '0') + '-' + String(v.getDate()).padStart(2, '0');
+  if (typeof v === 'number') { const d = new Date(Math.round((v - 25569) * 86400000)); return d.toISOString().slice(0, 10); }
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) {
+    // Exportação em inglês (AM/PM) vem mês/dia; em português, dia/mês
+    const us = /AM|PM/i.test(s);
+    const dia = us ? m[2] : m[1], mes = us ? m[1] : m[2];
+    return m[3] + '-' + mes.padStart(2, '0') + '-' + dia.padStart(2, '0');
+  }
+  return null;
+}
+// Mês do IP: quebra nos últimos 7 dias do mês vai para o mês seguinte
+function rsvMesIP(dataISO) {
+  let [a, m, d] = dataISO.split('-').map(Number);
+  const ultimo = new Date(Date.UTC(a, m, 0)).getUTCDate();
+  if (d >= ultimo - 6) { m++; if (m > 12) { m = 1; a++; } }
+  return a + '-' + String(m).padStart(2, '0');
+}
+function rsvAplicada(l) {
+  if (normaliza(l.status) === 'PENDENTE') return false;
+  return RSV_MEDIDAS_APLICADAS.includes(normaliza(l.medida));
+}
+
+async function rsvCarregarAtivos() {
+  const todos = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await sb.from('ativos').select('matricula,nome,unidade,gerencia,supervisao,cargo').range(de, de + 999);
+    if (error) throw new Error('ativos: ' + error.message);
+    todos.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  if (!todos.length) throw new Error('a tabela "ativos" do Supabase está vazia');
+  return todos;
+}
+
+let _planoRSV = null;
+
+async function importarRegrasSalvamVidas(evento) {
+  const arquivo = (evento.target.files || [])[0];
+  if (!arquivo) return;
+  try {
+    let wb;
+    if (/\.csv$/i.test(arquivo.name)) wb = XLSX.read(await arquivo.text(), { type: 'string', raw: true });
+    else wb = XLSX.read(new Uint8Array(await arquivo.arrayBuffer()), { type: 'array', cellDates: true });
+    const brutas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: null }).map(linhaComChavesTrimadas);
+    const pega = (l, ...nomes) => { for (const n of nomes) { const k = Object.keys(l).find(k => normaliza(k) === normaliza(n)); if (k && l[k] != null && l[k] !== '') return l[k]; } return null; };
+    if (!brutas.length || pega(brutas[0], 'Regras que Salvam Vidas') === null && pega(brutas[0], 'Data') === null) {
+      alert('Não reconheci o arquivo. Use a exportação da lista "REGISTRO 8 REGRAS QUE SALVAM VIDAS" (Exportar → Exportar para CSV), com as colunas Data, Unidade, Matrícula do abordado, Área do abordado, Medida disciplinar e Matrícula do observador.');
+      return;
+    }
+    const linhas = [];
+    let semData = 0;
+    brutas.forEach(l => {
+      const data = rsvData(pega(l, 'Data') ?? pega(l, 'Criado'));
+      if (!data) { semData++; return; }
+      linhas.push({
+        id: pega(l, 'ID'), data, mes: rsvMesIP(data),
+        unidade: String(pega(l, 'Unidade') || '').trim().toUpperCase(),
+        tipo: String(pega(l, 'Tipo de colaborador abordado') || '').trim(),
+        area: String(pega(l, 'Área do abordado') || '').trim(),
+        mat: String(pega(l, 'Matrícula do abordado') || '').replace(/\D/g, ''),
+        nome: String(pega(l, 'Abordado', 'Abordados') || '').trim(),
+        regra: String(pega(l, 'Regras que Salvam Vidas') || '').trim(),
+        medida: String(pega(l, 'Medida disciplinar') || '').trim(),
+        status: String(pega(l, 'Status da Medida') || '').trim(),
+        matObs: String(pega(l, 'Matrícula do observador') || '').replace(/\D/g, ''),
+        nomeObs: String(pega(l, 'Observador') || '').trim()
+      });
+    });
+
+    const [ativos, { data: gers }, { data: unids }, { data: inds }, { data: safrasBanco }, fech] = await Promise.all([
+      rsvCarregarAtivos(),
+      sb.from('gerencias').select('id,nome,unidade_id').eq('ativo', true),
+      sb.from('unidades').select('id,nome'),
+      sb.from('indicadores').select('id,nome,tipo,peso').eq('ativo', true),
+      sb.from('safras').select('id,nome,ano_ini,ano_fim'),
+      sb.from('meses_fechados').select('mes').then(r => r, () => ({ data: [] }))
+    ]);
+    const ind = (inds || []).find(i => normaliza(i.nome) === normaliza(NOME_IND_RSV))
+      || (inds || []).find(i => normaliza(i.nome).includes('QUEBRA') && normaliza(i.nome).includes('SALVAM VIDAS'));
+    if (!ind) { alert('Não encontrei o indicador "' + NOME_IND_RSV + '" cadastrado (ativo).'); return; }
+    const fechados = new Set((fech?.data || []).map(f => String(f.mes).slice(0, 7)));
+
+    // --- ATIVOS ---
+    const porMat = new Map(), porNome = new Map();
+    ativos.forEach(a => {
+      porMat.set(String(a.matricula), a);
+      const k = normaliza(a.nome).replace(/\s+/g, ' ');
+      porNome.set(k, porNome.has(k) ? null : a); // nome repetido = não usa
+    });
+    const acharPessoa = (mat, nome) => (mat && porMat.get(String(parseInt(mat, 10)))) || porNome.get(normaliza(nome).replace(/\s+/g, ' ')) || null;
+
+    // Gerência do ATIVOS -> gerência do cadastro do IP (mesma regra das multas)
+    const acharUnidadeId = sigla => { const alvo = SINONIMOS_UNIDADE[normaliza(sigla)] || sigla; const u = (unids || []).find(u => normaliza(u.nome) === normaliza(alvo)); return u ? u.id : null; };
+    const cacheGer = {};
+    const gerIdDe = (gerNomeOriginal, sigla) => {
+      const ck = gerNomeOriginal + '|' + sigla;
+      if (ck in cacheGer) return cacheGer[ck];
+      const gerNome = ALIASES_GERENCIA[normaliza(gerNomeOriginal)] || gerNomeOriginal;
+      const base = normaliza(baseNomeGerencia(gerNome));
+      const suf = (gerNomeOriginal.match(/-\s*(JB|PB)\s*$/i) || [])[1] || sigla;
+      const unidadeId = acharUnidadeId(suf);
+      let r = null;
+      const a = (gers || []).filter(g => normaliza(baseNomeGerencia(g.nome)) === base && (!unidadeId || g.unidade_id === unidadeId));
+      if (a.length === 1) r = a[0].id;
+      else { const b = (gers || []).filter(g => normaliza(baseNomeGerencia(g.nome)) === base); if (b.length === 1) r = b[0].id; }
+      return (cacheGer[ck] = r);
+    };
+
+    // 1) gerência pela pessoa (próprios)
+    linhas.forEach(l => {
+      l.origem = '-';
+      if (normaliza(l.tipo) === 'TERCEIRO') return;
+      const p = acharPessoa(l.mat, l.nome);
+      if (p) { l.gerAtivos = String(p.gerencia || '').trim(); l.origem = 'ATIVOS'; }
+    });
+    // 2) terceiros e não achados: gerência mais comum da área na unidade (aprendida dos próprios)
+    const semPolo = a => a.replace(/^Polo Teshima\s*-\s*/i, '');
+    const contaArea = {}, contaAreaGeral = {};
+    const soma = (obj, k, v) => { (obj[k] = obj[k] || {})[v] = (obj[k][v] || 0) + 1; };
+    linhas.forEach(l => { if (l.gerAtivos) { soma(contaArea, l.unidade + '|' + normaliza(l.area), l.gerAtivos); soma(contaAreaGeral, normaliza(semPolo(l.area)), l.gerAtivos); } });
+    const sup = ativos.map(a => ({ sv: normaliza(a.supervisao), un: normaliza(a.unidade), g: String(a.gerencia || '').trim() }));
+    const UN = { JB: 'JABOTICABAL', PB: 'PEREIRA BARRETO' };
+    const maisComum = c => c ? Object.entries(c).sort((a, b) => b[1] - a[1])[0][0] : null;
+    linhas.forEach(l => {
+      if (l.gerAtivos) return;
+      let g = maisComum(contaArea[l.unidade + '|' + normaliza(l.area)]);
+      if (!g) {
+        const k = normaliza(semPolo(l.area));
+        if (k.length >= 4) {
+          const c = {};
+          sup.forEach(s => { if (s.sv.includes(k) && (!UN[l.unidade] || s.un === UN[l.unidade])) c[s.g] = (c[s.g] || 0) + 1; });
+          g = maisComum(Object.keys(c).length ? c : null);
+        }
+      }
+      if (!g) g = maisComum(contaAreaGeral[normaliza(semPolo(l.area))]);
+      if (g) { l.gerAtivos = g; l.origem = 'área'; }
+    });
+    linhas.forEach(l => { l.gerId = l.gerAtivos ? gerIdDe(l.gerAtivos, l.unidade) : null; });
+
+    // 3) bônus: liderança da mesma gerência, com medida aplicada
+    linhas.forEach(l => {
+      l.aplicada = rsvAplicada(l);
+      l.bonus = false; l.motivoSemBonus = '';
+      if (!l.aplicada || !l.gerId) return;
+      const o = acharPessoa(l.matObs, l.nomeObs);
+      if (!o) { l.motivoSemBonus = 'observador não está no ATIVOS'; return; }
+      if (!RSV_CARGOS_LIDERANCA.test(normaliza(o.cargo))) { l.motivoSemBonus = 'observador não é liderança (' + (o.cargo || 'sem cargo') + ')'; return; }
+      const gObs = gerIdDe(String(o.gerencia || '').trim(), l.unidade);
+      if (gObs !== l.gerId) { l.motivoSemBonus = 'liderança de outra gerência (' + (o.gerencia || '') + ')'; return; }
+      l.bonus = true; l.lider = o.nome;
+    });
+
+    // Meses que podem ser gravados: safra cadastrada, até o mês atual
+    const hojeMes = new Date().toISOString().slice(0, 7);
+    const safraIdDoMes = ym => { const [a, m] = ym.split('-').map(Number); const ini = m >= 4 ? a : a - 1; return ((safrasBanco || []).find(s => s.ano_ini === ini && s.ano_fim === ini + 1) || {}).id || null; };
+    const mesesBase = [...new Set(linhas.map(l => l.mes))].filter(m => m <= hojeMes && safraIdDoMes(m)).sort();
+    if (!mesesBase.length) { alert('O arquivo não tem quebras em meses de safras cadastradas.'); return; }
+
+    // Gerências com o indicador configurado (por safra)
+    const cfgPorSafra = {};
+    for (const sid of [...new Set(mesesBase.map(safraIdDoMes))]) {
+      let { data: cfg } = await sb.from('ind_gerencia_safra').select('gerencia_id').eq('safra_id', sid).eq('ativo', true).eq('indicador_id', ind.id);
+      if (!cfg || !cfg.length) ({ data: cfg } = await sb.from('ind_gerencia_safra').select('gerencia_id').eq('ativo', true).eq('indicador_id', ind.id));
+      cfgPorSafra[sid] = new Set((cfg || []).map(c => c.gerencia_id));
+    }
+
+    // Lançamentos e itens atuais (para mostrar o que está gravado hoje)
+    const { data: lancs } = await sb.from('lancamentos').select('id,gerencia_id,mes,safra_id,regras_salvas,ajuste_pontos').in('mes', mesesBase);
+    const lancPor = {}; (lancs || []).forEach(l => { lancPor[l.gerencia_id + '|' + l.mes] = l; });
+    const itensAtuais = {};
+    const idsL = (lancs || []).map(l => l.id);
+    for (let i = 0; i < idsL.length; i += 200) {
+      const { data: its } = await sb.from('lancamento_itens').select('lancamento_id,previsto,realizado').in('lancamento_id', idsL.slice(i, i + 200)).eq('indicador_id', ind.id);
+      (its || []).forEach(it => { itensAtuais[it.lancamento_id] = it; });
+    }
+
+    _planoRSV = { arquivo: arquivo.name, linhas, ind, mesesBase, hojeMes, fechados, safraIdDoMes, cfgPorSafra, lancPor, itensAtuais, gers: gers || [], semData };
+    mostrarPreviaRSV();
+  } catch (err) {
+    console.error(err);
+    alert('Erro ao ler as Regras que Salvam Vidas: ' + err.message);
+  } finally {
+    if (evento.target) evento.target.value = '';
+  }
+}
+
+function mostrarPreviaRSV() {
+  const p = _planoRSV;
+  const nomeMes = m => ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][Number(m.slice(5, 7)) - 1] + '/' + m.slice(2, 4);
+  // padrão: mês anterior e mês atual (se não estiverem fechados)
+  const d = new Date(); const ant = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+  const mesAnt = ant.getFullYear() + '-' + String(ant.getMonth() + 1).padStart(2, '0');
+  const chk = p.mesesBase.map(m => {
+    const fechado = p.fechados.has(m);
+    return `<label style="display:inline-flex;align-items:center;gap:5px;margin:0 12px 6px 0;font-size:12px;${fechado ? 'color:#aaa' : ''}">
+      <input type="checkbox" class="rsv-mes" value="${m}" ${fechado ? 'disabled' : ((m === mesAnt || m === p.hojeMes) ? 'checked' : '')} onchange="renderTabelaRSV()">
+      ${nomeMes(m)}${fechado ? ' — fechado' : ''}</label>`;
+  }).join('');
+  const semGer = p.linhas.filter(l => !l.gerId && p.mesesBase.includes(l.mes));
+  const avisos = [];
+  if (semGer.length) avisos.push(`⚠️ ${semGer.length} quebra(s) sem gerência do IP identificada (não serão contadas): ` +
+    semGer.slice(0, 8).map(l => `${l.unidade} · ${esc(l.area || 'sem área')} · ${esc(l.nome || '-')} (${l.data.split('-').reverse().join('/')})${l.gerAtivos ? ' — "' + esc(l.gerAtivos) + '" não existe no cadastro do IP' : ''}`).join('; ') + (semGer.length > 8 ? '; ...' : '') +
+    '. Corrija a matrícula/área na lista ou o ATIVOS.');
+  if (p.semData) avisos.push(`⚠️ ${p.semData} linha(s) sem data foram ignoradas.`);
+
+  const overlay = document.createElement('div');
+  overlay.id = 'overlay-rsv';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
+  overlay.innerHTML = `
+    <div style="background:#fff;border-radius:10px;max-width:1120px;width:95%;max-height:88vh;overflow:auto;padding:24px;">
+      <h3 style="margin:0 0 4px;color:#07583C">Regras que Salvam Vidas — prévia</h3>
+      <p style="color:#666;font-size:13px;margin:0 0 12px;line-height:1.5">
+        ${esc(p.arquivo)} — ${p.linhas.length} quebra(s). Grava o indicador <b>${esc(p.ind.nome)}</b> (previsto = quebras do mês; realizado = com medida aplicada)
+        e o <b>bônus</b> de liderança (+1 por quebra identificada pela liderança da própria gerência com medida aplicada, máx. ${RSV_BONUS_MAX}).
+        Quebras dos últimos 7 dias do mês contam no mês seguinte. Nada é salvo antes de você confirmar.
+      </p>
+      <div style="margin-bottom:10px;color:#333"><b>Meses que serão gravados:</b><br>${chk}</div>
+      <div id="rsv-resumo" style="margin-bottom:10px;color:#07583C;font-weight:600"></div>
+      ${avisos.map(a => `<div style="background:#fff4e5;border:1px solid #ffd59e;border-radius:6px;padding:8px 10px;margin-bottom:8px;font-size:12px;color:#8a5a00">${a}</div>`).join('')}
+      <div style="font-size:12px;color:#666;margin-bottom:6px">Cada célula: <b>realizado de previsto</b> e o bônus (<b style="color:#07583C">+n</b>). Em cinza, o que está gravado hoje no IP. Passe o mouse para ver as quebras.</div>
+      <div id="rsv-tabela" style="overflow-x:auto"></div>
+      <div style="text-align:right;margin-top:16px">
+        <button onclick="document.getElementById('overlay-rsv').remove()" style="padding:8px 16px;border-radius:6px;border:1px solid #ccc;background:#fff;cursor:pointer;margin-right:8px">Cancelar</button>
+        <button id="rsv-btn-gravar" disabled style="padding:8px 16px;border-radius:6px;border:none;background:#07583C;color:#fff;cursor:pointer;opacity:.5">Confirmar e Gravar</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  document.getElementById('rsv-btn-gravar').onclick = gravarApuracaoRSV;
+  renderTabelaRSV();
+}
+
+function operacoesRSV() {
+  const p = _planoRSV;
+  if (!p) return [];
+  const mesesSel = [...document.querySelectorAll('.rsv-mes:checked')].map(c => c.value);
+  const ops = [];
+  mesesSel.forEach(m => {
+    const safraId = p.safraIdDoMes(m);
+    const gersCfg = p.cfgPorSafra[safraId] || new Set();
+    const doMes = p.linhas.filter(l => l.mes === m && l.gerId);
+    const ids = new Set([...gersCfg, ...doMes.map(l => l.gerId)]);
+    ids.forEach(gid => {
+      if (!p.gers.some(g => g.id === gid)) return;
+      const qs = doMes.filter(l => l.gerId === gid);
+      const lanc = p.lancPor[gid + '|' + m] || null;
+      const bonus = Math.min(qs.filter(l => l.bonus).length, RSV_BONUS_MAX);
+      const comInd = gersCfg.has(gid);
+      // Sem quebra: grava 0 de 0 se a gerência tem o indicador; ou zera um bônus antigo
+      if (!qs.length && !comInd && !(lanc && lanc.regras_salvas)) return;
+      ops.push({ gerId: gid, mes: m, safraId, lanc, comInd, previsto: qs.length, realizado: qs.filter(l => l.aplicada).length, bonus, quebras: qs });
+    });
+  });
+  return ops;
+}
+
+function renderTabelaRSV() {
+  const p = _planoRSV;
+  if (!p) return;
+  const mesesSel = [...document.querySelectorAll('.rsv-mes:checked')].map(c => c.value);
+  const nomeMes = m => ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][Number(m.slice(5, 7)) - 1] + '/' + m.slice(2, 4);
+  const ops = operacoesRSV();
+  const nomeGer = id => { const g = estrutura.gerencias.find(x => x.id === id) || p.gers.find(x => x.id === id); return g ? `${esc(g.nome)}` : 'Gerência ' + id; };
+  const gerIds = [...new Set(ops.map(o => o.gerId))].sort((a, b) => nomeGer(a).localeCompare(nomeGer(b)));
+  const td = 'padding:6px 8px;border-bottom:1px solid #eee;text-align:center;white-space:nowrap';
+  const dica = qs => qs.map(l => `${l.data.split('-').reverse().join('/')} · ${l.nome || '-'} · ${l.regra} · ${l.aplicada ? l.medida : 'SEM MEDIDA'}${l.bonus ? ' · bônus (' + (l.lider || '') + ')' : (l.aplicada && l.motivoSemBonus ? ' · sem bônus: ' + l.motivoSemBonus : '')}${l.origem === 'área' ? ' · gerência pela área' : ''}`).join('\n');
+  const linhas = gerIds.map(id => {
+    const cels = mesesSel.map(m => {
+      const o = ops.find(x => x.gerId === id && x.mes === m);
+      if (!o) return `<td style="${td};color:#bbb">—</td>`;
+      const it = o.lanc && p.itensAtuais[o.lanc.id];
+      const atual = o.lanc ? `<br><span style="font-size:11px;color:#999">atual: ${it ? (it.realizado ?? 0) + ' de ' + (it.previsto ?? 0) : 'sem item'}${o.lanc.regras_salvas ? ' · +' + o.lanc.regras_salvas : ''}</span>` : '';
+      const cor = o.realizado >= o.previsto ? '#07583C' : '#B42318';
+      const ind = o.comInd ? `<b style="color:${cor}">${o.realizado} de ${o.previsto}</b>` : `<span style="color:#999" title="Gerência sem o indicador configurado na safra: grava só o bônus">sem indicador</span>`;
+      return `<td style="${td}" title="${esc(dica(o.quebras))}">${ind}${o.bonus ? ` <b style="color:#07583C">+${o.bonus}</b>` : ''}${atual}</td>`;
+    }).join('');
+    return `<tr><td style="padding:6px 8px;border-bottom:1px solid #eee">${nomeGer(id)}</td>${cels}</tr>`;
+  }).join('');
+  document.getElementById('rsv-tabela').innerHTML = mesesSel.length ? `
+    <table style="width:100%;border-collapse:collapse;font-size:13px">
+      <thead><tr style="background:#f5f5f5"><th style="padding:6px 8px;text-align:left">Gerência</th>${mesesSel.map(m => `<th style="padding:6px 8px">${nomeMes(m)}</th>`).join('')}</tr></thead>
+      <tbody>${linhas || `<tr><td colspan="${mesesSel.length + 1}" style="padding:10px;color:#999">Nada a gravar.</td></tr>`}</tbody>
+    </table>` : '<span style="color:#999">Marque pelo menos um mês.</span>';
+  const nQ = ops.reduce((s, o) => s + o.previsto, 0), nA = ops.reduce((s, o) => s + o.realizado, 0), nB = ops.reduce((s, o) => s + o.bonus, 0);
+  document.getElementById('rsv-resumo').textContent = ops.length
+    ? `${ops.length} lançamento(s): ${nQ} quebra(s), ${nA} com medida aplicada, ${nB} ponto(s) de bônus.` : 'Nenhum lançamento a gravar com os meses marcados.';
+  const btnG = document.getElementById('rsv-btn-gravar');
+  btnG.disabled = !ops.length; btnG.style.opacity = ops.length ? 1 : .5;
+}
+
+async function gravarApuracaoRSV() {
+  const p = _planoRSV;
+  const ops = operacoesRSV();
+  if (!p || !ops.length) return;
+  if (!confirm(`Gravar ${ops.length} lançamento(s) de "${p.ind.nome}" e o bônus de Regras que Salvam Vidas?\n\nO item desse indicador e o campo de bônus (regras salvas) nesses meses serão substituídos e o IP das gerências recalculado.`)) return;
+  const btn = document.getElementById('rsv-btn-gravar');
+  btn.disabled = true;
+  let ok = 0; const erros = [];
+  const hoje = new Date().toLocaleDateString('pt-BR');
+
+  for (let i = 0; i < ops.length; i++) {
+    const o = ops[i];
+    btn.textContent = `Gravando ${i + 1}/${ops.length}...`;
+    try {
+      let lancId = o.lanc?.id || null;
+      if (!lancId) {
+        const { data: ex } = await sb.from('lancamentos').select('id').eq('gerencia_id', o.gerId).eq('safra_id', o.safraId).eq('mes', o.mes).limit(1);
+        lancId = ex?.[0]?.id || null;
+        if (!lancId) {
+          const { data: ins, error: eIns } = await sb.from('lancamentos').insert({
+            gerencia_id: o.gerId, safra_id: o.safraId, mes: o.mes, periodo: o.mes, atualizado_em: new Date().toISOString()
+          }).select('id');
+          if (eIns) throw eIns;
+          lancId = ins?.[0]?.id;
+        }
+      }
+
+      // 1. Item do indicador (só para gerências com o indicador configurado)
+      if (o.comInd) {
+        const { error: eDel } = await sb.from('lancamento_itens').delete().eq('lancamento_id', lancId).eq('indicador_id', p.ind.id);
+        if (eDel) throw eDel;
+        const comentario = o.previsto ? `Apurado da lista Regras que Salvam Vidas em ${hoje}` : 'Sem quebra de regra no mês (0 de 0)';
+        const { error: eIt } = await sb.from('lancamento_itens').insert([{ lancamento_id: lancId, indicador_id: p.ind.id, previsto: o.previsto, realizado: o.realizado, comentario }]);
+        if (eIt) throw eIt;
+        // Pendências: quebras sem medida aplicada (aparecem na apresentação)
+        await sb.from('lancamento_pendencias').delete().eq('lancamento_id', lancId).eq('indicador_id', p.ind.id);
+        const pend = o.quebras.filter(l => !l.aplicada).map(l => ({
+          lancamento_id: lancId, indicador_id: p.ind.id, nome: l.nome || '-', cargo: l.regra, matricula: l.mat || null,
+          status: 'Sem medida — identificada em ' + l.data.split('-').reverse().join('/')
+        }));
+        if (pend.length) { const { error: eP } = await sb.from('lancamento_pendencias').insert(pend); if (eP) console.warn('Pendências RSV não gravadas:', eP.message); }
+      }
+
+      // 2. Bônus: troca só a parte das regras no ajuste (eventos ficam como estão)
+      const { data: lancAtual } = await sb.from('lancamentos').select('ajuste_pontos,regras_salvas').eq('id', lancId).limit(1);
+      const regrasAnt = parseInt(lancAtual?.[0]?.regras_salvas) || 0;
+      const ajAnt = lancAtual?.[0]?.ajuste_pontos || 0;
+      const aj = ajAnt - Math.min(regrasAnt, RSV_BONUS_MAX) + Math.min(o.bonus, RSV_BONUS_MAX);
+
+      // 3. Recalcula
+      const { data: todosItens } = await sb.from('lancamento_itens').select('*').eq('lancamento_id', lancId);
+      const indsGer = await getIndsGerencia(o.gerId, o.safraId);
+      const pg = calcPontGer(todosItens || [], indsGer || []);
+      const { aud, mediaDir } = await recalcularAuditoriaEMediaDiretoria(o.gerId, o.mes, o.safraId, pg);
+      const { error: eUp } = await sb.from('lancamentos').update({
+        regras_salvas: o.bonus, ajuste_pontos: aj,
+        pontuacao_gerencia: pg, media_diretoria: mediaDir, nota_auditoria: aud,
+        indice_base: calcIndice(pg, mediaDir, aud, 0), indice_prevencao: calcIndice(pg, mediaDir, aud, aj),
+        atualizado_em: new Date().toISOString()
+      }).eq('id', lancId);
+      if (eUp) throw eUp;
+      ok++;
+    } catch (err) {
+      const g = p.gers.find(x => x.id === o.gerId);
+      erros.push({ gerencia: g?.nome || o.gerId, mes: o.mes, erro: err.message || String(err) });
+    }
+  }
+
+  document.getElementById('overlay-rsv')?.remove();
+  if (erros.length) console.error('Erros na apuração das Regras que Salvam Vidas:', erros);
+  alert(`Apuração concluída.\n${ok} lançamento(s) gravado(s).` + (erros.length ? `\n${erros.length} com erro (veja o console).` : ''));
+  if (ok) onPeriodoLancarChange();
+  else registrarLog('erro', 'Regras que Salvam Vidas', 'nenhum lançamento gravado');
 }
 
 // ===== Apuração dos Equipamentos de Emergência (tela própria) =====
