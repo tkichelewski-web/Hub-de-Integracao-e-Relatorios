@@ -1718,7 +1718,7 @@ async function coletarDadosApresentacao(safraId, mes, dirId, gerIds) {
       const pendItem = (!ehCoaching && (it.pontuacao || 0) < 100) ? (pendPorItem[l.id + '|' + it.indicador_id] || []) : [];
       pendItem.forEach(p => pendencias.push({
         indicador: ind.nome || ('Indicador ' + it.indicador_id),
-        nome: p.nome || '', cargo: p.cargo || '', matricula: p.matricula || '', status: p.status || '', tipo: p.tipo || ''
+        nome: p.nome || '', cargo: p.cargo || '', matricula: p.matricula || '', status: p.status || '', tipo: p.tipo || '', prazo: p.prazo || ''
       }));
       let previsto = '—', realizado = '—';
       if (ind.tipo === 'previsto_realizado') { previsto = fmtNum(it.previsto); realizado = fmtNum(it.realizado); }
@@ -1893,7 +1893,8 @@ function corStatusPend(st) {
 // Slide(s) com a lista do que está pendente na gerência.
 // Quebra as páginas pela ALTURA estimada de cada linha (textos longos ocupam várias linhas),
 // para a tabela nunca passar do rodapé do slide.
-const PEND_COLW = [2.6, 4.9, 2.43, 1.2, 1.2];        // soma 12,33 pol
+const PEND_COLW = [2.45, 4.4, 2.23, 1.05, 1.0, 1.2];  // soma 12,33 pol (Prazo = prazo da ação do plano de ação)
+const prazoBR = iso => { const d = String(iso || '').slice(0, 10).split('-'); return d.length === 3 ? d[2] + '/' + d[1] + '/' + d[0] : '—'; };
 const PEND_TOPO = 1.65, PEND_LIMITE = 6.9;           // a tabela vai de 1,65 até no máximo 6,9 pol
 const PEND_LINHA = 0.155, PEND_FOLGA = 0.09;         // altura de uma linha de texto (9 pt) e margem da célula
 function alturaLinhaPend(textos) {
@@ -1918,7 +1919,7 @@ function slidesPendencias(pptx, g, info) {
   const paginas = [];
   let atual = [], usada = 0;
   g.pendencias.forEach(p => {
-    const h = alturaLinhaPend([(p.tipo ? p.tipo + '\n' : '') + indPer(p), p.nome || '—', p.cargo || '—', p.matricula || '—', p.status || '—']);
+    const h = alturaLinhaPend([(p.tipo ? p.tipo + '\n' : '') + indPer(p), p.nome || '—', p.cargo || '—', p.matricula || '—', prazoBR(p.prazo), p.status || '—']);
     if (atual.length && usada + h > disponivel) { paginas.push(atual); atual = []; usada = 0; }
     atual.push({ p, h }); usada += h;
   });
@@ -1933,7 +1934,7 @@ function slidesPendencias(pptx, g, info) {
     ], { x: 0.5, y: 1.22, w: 12.33, h: 0.35, fontFace: FONTE, fontSize: 12, margin: 0, valign: 'middle' });
 
     const hdr = t => ({ text: t, options: { bold: true, color: 'FFFFFF', fill: { color: COR.verde } } });
-    const rows = [[hdr('Tipo / Indicador'), hdr('Pendência (pessoa / ação)'), hdr('Cargo / Responsável'), hdr('Matrícula / Nº'),
+    const rows = [[hdr('Tipo / Indicador'), hdr('Pendência (pessoa / ação)'), hdr('Cargo / Responsável'), hdr('Matrícula / Nº'), hdr('Prazo'),
                    { text: 'Status', options: { bold: true, color: 'FFFFFF', fill: { color: COR.verde }, align: 'center' } }]];
     pag.forEach(({ p }, k) => {
       const fill = { color: k % 2 ? COR.zebra : 'FFFFFF' };
@@ -1944,6 +1945,7 @@ function slidesPendencias(pptx, g, info) {
         { text: p.nome || '—', options: { fill } },
         { text: p.cargo || '—', options: { fill } },
         { text: p.matricula || '—', options: { fill } },
+        { text: prazoBR(p.prazo), options: { fill, align: 'center', color: /ATRAS/.test(normaliza(p.status)) ? COR.atencao : COR.tinta } },
         { text: p.status || '—', options: { fill, align: 'center', bold: true, color: corStatusPend(p.status) } }
       ]);
     });
@@ -2417,11 +2419,15 @@ function anoDaSafraParaMes(safraTxt, mesNum) {
 // de out–dez exportado em novembro): ainda não venceu, então não entra como previsto
 // nem como pendência naquele mês — entra no mês do prazo.
 function prazoDepoisDoMes(status, mes) {
-  const m = String(status || '').match(/a\s+realizar\s+at[eé]\s+(\d{1,2})\/(\d{1,2})\/(\d{2,4})/i);
+  // aceita "A realizar até 31/12/2026", "31/12/26" e "31/12" (sem ano: o do mês da linha,
+  // ou o seguinte se o mês do prazo for menor — ex.: linha de nov, prazo 31/01)
+  const m = String(status || '').match(/a\s+realizar\s+at[eé]\s+(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/i);
   if (!m || !/^\d{4}-\d{2}$/.test(mes || '')) return false;
-  let ano = parseInt(m[3], 10); if (ano < 100) ano += 2000;
   const [a, n] = mes.split('-').map(Number);
-  return ano * 100 + parseInt(m[2], 10) > a * 100 + n;
+  const mesPrazo = parseInt(m[2], 10);
+  let ano = m[3] ? parseInt(m[3], 10) : (mesPrazo < n ? a + 1 : a);
+  if (ano < 100) ano += 2000;
+  return ano * 100 + mesPrazo > a * 100 + n;
 }
 
 function montarMes(l) {
@@ -3290,6 +3296,21 @@ function classificarPlanoAcao(tipoTxt) {
   return null;
 }
 
+// Data de uma célula do Excel (número serial, Date ou texto dd/mm/aaaa) -> 'aaaa-mm-dd'
+function dataPlanilhaISO(v) {
+  if (v === null || v === undefined || v === '') return null;
+  if (v instanceof Date && !isNaN(v)) return v.getFullYear() + '-' + String(v.getMonth() + 1).padStart(2, '0') + '-' + String(v.getDate()).padStart(2, '0');
+  if (typeof v === 'number' && v > 20000 && v < 80000) {
+    const d = new Date(Math.round((v - 25569) * 86400000));
+    return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+  }
+  const t = String(v).trim();
+  let m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+  if (m) { let a = +m[3]; if (a < 100) a += 2000; return a + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0'); }
+  m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? m[1] + '-' + m[2] + '-' + m[3] : null;
+}
+
 async function importarPlanilhaWecheckPlanoAcao(evento) {
   const arquivos = Array.from(evento.target.files || []);
   if (!arquivos.length) return;
@@ -3309,6 +3330,7 @@ async function importarPlanilhaWecheckPlanoAcao(evento) {
     // estão Atrasados (Concluída + Pendente no prazo contam como "em dia").
     const grupos = {};
     const linhasIgnoradas = [];
+    const acoesVistas = {}; let acoesRepetidas = 0;
 
     todasLinhas.forEach(l => {
       const gerNome = (campo(l, ['GERENCIA', 'Gerencia', 'Gerência']) || '').trim();
@@ -3326,18 +3348,41 @@ async function importarPlanilhaWecheckPlanoAcao(evento) {
       const status = normaliza(campo(l, ['Status', 'STATUS']));
       const emDia = /CONCLU/.test(status) ? 1 : 0; // só Concluída conta como Realizado — Atrasada e Andamento não contam
 
+      // A mesma ação às vezes vem 2x no relatório (ex.: responsável com o nome escrito de
+      // dois jeitos, "FULANA DA SILVA" e "FULANA DA SILVA BRANCO"). Mesmo número + mesmo texto
+      // de ação na mesma gerência/mês/tipo = uma ação só. Se as linhas divergirem no status,
+      // vale a que NÃO está concluída (não esconde pendência).
+      const numAcao = (campo(l, ['Número', 'NÚMERO']) || '').toString().trim();
+      const txtAcao = normaliza((campo(l, ['Ação', 'AÇÃO']) || '').toString());
+      if (numAcao && txtAcao) {
+        const chaveAcao = normaliza(gerNome) + '|' + mes + '|' + nomeIndicador + '|' + numAcao + '|' + txtAcao;
+        const ja = acoesVistas[chaveAcao];
+        if (ja) {
+          acoesRepetidas++;
+          if (ja.emDia && !emDia) {   // a repetida está em aberto: troca o status da que ficou
+            ja.grupo.realizado -= 1; ja.emDia = 0;
+            ja.pessoa.status = (campo(l, ['Status', 'STATUS']) || '').toString().trim();
+          }
+          return;
+        }
+      }
+
       const chave = gerNome + '|' + unidadeNome + '|' + mes + '|' + nomeIndicador;
       if (!grupos[chave]) grupos[chave] = { gerNome, unidadeNome, mes, safraTxt, nomeIndicador, previsto: 0, realizado: 0, pessoas: [] };
       grupos[chave].previsto += 1;
       grupos[chave].realizado += emDia;
-      grupos[chave].pessoas.push({
+      const pessoaAcao = {
         nome: (campo(l, ['Ação', 'AÇÃO']) || '').toString().trim(),        // aqui "pessoa" = a ação em si, pra dar pra ver detalhe
         cargo: (campo(l, ['Responsável', 'RESPONSÁVEL']) || '').toString().trim(),
         matricula: (campo(l, ['Número', 'NÚMERO']) || '').toString().trim(),
         status: (campo(l, ['Status', 'STATUS']) || '').toString().trim(),
-        tipo: (tipo || '').toString().trim()
-      });
+        tipo: (tipo || '').toString().trim(),
+        prazo: dataPlanilhaISO(campo(l, ['Prazo', 'PRAZO']))
+      };
+      grupos[chave].pessoas.push(pessoaAcao);
+      if (numAcao && txtAcao) acoesVistas[normaliza(gerNome) + '|' + mes + '|' + nomeIndicador + '|' + numAcao + '|' + txtAcao] = { grupo: grupos[chave], pessoa: pessoaAcao, emDia };
     });
+    if (acoesRepetidas) console.warn(acoesRepetidas + ' ação(ões) repetida(s) no relatório foram contadas uma vez só.');
 
     if (linhasIgnoradas.length) console.warn(linhasIgnoradas.length + ' linha(s) ignorada(s):', linhasIgnoradas.slice(0, 20));
 
@@ -3715,7 +3760,7 @@ async function gravarImportacaoWecheckPA(prontos) {
       const linhasPessoas = [];
       grupo.itens.forEach(it => {
         (it.pessoas || []).forEach(p => {
-          linhasPessoas.push({ lancamento_id: lancId, indicador_id: it.indicador_id, nome: p.nome, cargo: p.cargo, matricula: p.matricula, status: p.status, tipo: p.tipo || null });
+          linhasPessoas.push({ lancamento_id: lancId, indicador_id: it.indicador_id, nome: p.nome, cargo: p.cargo, matricula: p.matricula, status: p.status, tipo: p.tipo || null, prazo: p.prazo || null });
         });
       });
       if (linhasPessoas.length) {
