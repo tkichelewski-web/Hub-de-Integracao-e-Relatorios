@@ -1420,7 +1420,7 @@ async function atualizarResumoFiltro() {
       .or(`mes.eq.${mes},periodo.eq.${mes}`)
   );
   if (seq !== _resumoSeq) return; // o usuário já trocou o filtro
-  if (error) { box.textContent = 'Não foi possível consultar o banco: ' +escH(error.message); listaEl.innerHTML = ''; return; }
+  if (error) { box.textContent = 'Não foi possível consultar o banco: ' + error.message; listaEl.innerHTML = ''; return; }
   let lista = (data || []).filter(l => l.gerencias);
   if (dirId) lista = lista.filter(l => l.gerencias.diretoria_id === dirId);
 
@@ -1444,7 +1444,7 @@ function renderListaGer() {
   if (!_gerDisponiveis.length) { el.innerHTML = '<p class="vazio">Nenhuma gerência com lançamento neste mês.</p>'; return; }
   el.innerHTML = _gerDisponiveis.map(g => {
     const cor = statusIP(g.ip).cor;
-    return `<label data-busca="${normaliza(g.nome + ' '+escH(g.uni)+' ' + g.dir)}">
+    return `<label data-busca="${escH(normaliza(g.nome + ' ' + g.uni + ' ' + g.dir))}">
       <input type="checkbox" value="${g.id}" ${_gerSelecionadas.has(g.id) ? 'checked' : ''} onchange="onGerCheck(this)">
       <span class="g-nome">${escH(g.nome)} <span class="g-uni">${escH(g.uni)}</span></span>
       <span class="g-ip" style="color:#${cor}">${fmt(g.ip)}</span>
@@ -4927,10 +4927,10 @@ async function carregarPreviaMA() {
         ${nomeMes(m)}${futuro ? ' — futuro' : ''}</label>`;
     }).join('');
 
-    const nomeGer = id => { const g = estrutura.gerencias.find(x => x.id === id); return g ? g.nome : 'Gerência ' + id; };
+    const nomeGer = id => { const g = estrutura.gerencias.find(x => x.id === id); return g ? escH(g.nome) : 'Gerência ' + id; };
     const avisos = [];
     if (semConfig.size) avisos.push(`⚠️ ${semConfig.size} combinação(ões) gerência × indicador têm vistoria, mas o indicador não está configurado para a gerência na safra (ind_gerencia_safra). Não serão gravadas: ` +
-      [...semConfig].map(k => { const [g, i] = k.split('|').map(Number); return `${nomeGer(g)} / ${curtoMA(nomeInd[i])}`; }).join('; ') + '.');
+      [...semConfig].map(k => { const [g, i] = k.split('|').map(Number); return `${nomeGer(g)} / ${escH(curtoMA(nomeInd[i]))}`; }).join('; ') + '.');
     const achados = new Set(indsMA.map(i => normMA(i.nome)));
     const faltam = IND_MA_NOMES.filter(n => !achados.has(normMA(n)));
     if (faltam.length) avisos.push(`⚠️ Não encontrei no cadastro: ${faltam.map(curtoMA).join(', ')}.`);
@@ -4991,7 +4991,7 @@ function renderTabelaMA() {
         const cor = par[1] >= par[0] ? '#07583C' : '#B42318';
         return `<td style="${td}"><b style="color:${cor}">${par[1]} de ${par[0]}</b>${atual}</td>`;
       }).join('');
-      return `<tr><td style="padding:6px 8px 6px 20px;border-bottom:1px solid #eee">${curtoMA(p.nomeInd[iid])}</td>${cels}</tr>`;
+      return `<tr><td style="padding:6px 8px 6px 20px;border-bottom:1px solid #eee">${escH(curtoMA(p.nomeInd[iid]))}</td>${cels}</tr>`;
     }).join('')
   ).join('');
 
@@ -5193,10 +5193,10 @@ async function carregarPreviaRL() {
         ${nomeMes(m)}${futuro ? ' — futuro' : ''}</label>`;
     }).join('');
 
-    const nomeGer = id => { const g = estrutura.gerencias.find(x => x.id === id); return g ? g.nome : 'Gerência ' + id; };
+    const nomeGer = id => { const g = estrutura.gerencias.find(x => x.id === id); return g ? escH(g.nome) : 'Gerência ' + id; };
     const avisos = [];
     if (semConfig.size) avisos.push(`⚠️ ${semConfig.size} combinação(ões) gerência × indicador têm importação, mas o indicador não está configurado para a gerência na safra (ind_gerencia_safra). Não serão gravadas: ` +
-      [...semConfig].map(k => { const [g, i] = k.split('|').map(Number); return `${nomeGer(g)} / ${curtoMA(nomeInd[i])}`; }).join('; ') + '.');
+      [...semConfig].map(k => { const [g, i] = k.split('|').map(Number); return `${nomeGer(g)} / ${escH(curtoMA(nomeInd[i]))}`; }).join('; ') + '.');
     const achados = new Set(indsRL.map(i => normMA(i.nome)));
     const faltam = IND_RL_NOMES.filter(n => !achados.has(normMA(n)));
     if (faltam.length) avisos.push(`⚠️ Não encontrei no cadastro: ${faltam.map(curtoMA).join(', ')}.`);
@@ -5257,7 +5257,7 @@ function renderTabelaRL() {
         const cor = par[1] >= par[0] ? '#07583C' : '#B42318';
         return `<td style="${td}"><b style="color:${cor}">${par[1]} de ${par[0]}</b>${atual}</td>`;
       }).join('');
-      return `<tr><td style="padding:6px 8px 6px 20px;border-bottom:1px solid #eee">${curtoMA(p.nomeInd[iid])}</td>${cels}</tr>`;
+      return `<tr><td style="padding:6px 8px 6px 20px;border-bottom:1px solid #eee">${escH(curtoMA(p.nomeInd[iid]))}</td>${cels}</tr>`;
     }).join('')
   ).join('');
 
@@ -5458,10 +5458,10 @@ async function carregarPreviaCR() {
         ${nomeMes(m)}${futuro ? ' — futuro' : ''}</label>`;
     }).join('');
 
-    const nomeGer = id => { const g = estrutura.gerencias.find(x => x.id === id); return g ? g.nome : 'Gerência ' + id; };
+    const nomeGer = id => { const g = estrutura.gerencias.find(x => x.id === id); return g ? escH(g.nome) : 'Gerência ' + id; };
     const avisos = [];
     if (semConfig.size) avisos.push(`⚠️ ${semConfig.size} combinação(ões) gerência × indicador têm reunião, mas o indicador não está configurado para a gerência na safra (ind_gerencia_safra). Não serão gravadas: ` +
-      [...semConfig].map(k => { const [g, i] = k.split('|').map(Number); return `${nomeGer(g)} / ${curtoMA(nomeInd[i])}`; }).join('; ') + '.');
+      [...semConfig].map(k => { const [g, i] = k.split('|').map(Number); return `${nomeGer(g)} / ${escH(curtoMA(nomeInd[i]))}`; }).join('; ') + '.');
     const achados = new Set(indsCR.map(i => normMA(i.nome)));
     const faltam = IND_CR_NOMES.filter(n => !achados.has(normMA(n)));
     if (faltam.length) avisos.push(`⚠️ Não encontrei no cadastro: ${faltam.map(curtoMA).join(', ')}.`);
@@ -5522,7 +5522,7 @@ function renderTabelaCR() {
         const cor = par[1] >= par[0] ? '#07583C' : '#B42318';
         return `<td style="${td}"><b style="color:${cor}">${par[1]} de ${par[0]}</b>${atual}</td>`;
       }).join('');
-      return `<tr><td style="padding:6px 8px 6px 20px;border-bottom:1px solid #eee">${curtoMA(p.nomeInd[iid])}</td>${cels}</tr>`;
+      return `<tr><td style="padding:6px 8px 6px 20px;border-bottom:1px solid #eee">${escH(curtoMA(p.nomeInd[iid]))}</td>${cels}</tr>`;
     }).join('')
   ).join('');
 
@@ -5727,7 +5727,7 @@ async function carregarPreviaSimulados() {
         ${nomeMes(m)}${futuro ? ' — futuro' : ''}</label>`;
     }).join('');
 
-    const nomeGer = id => { const g = estrutura.gerencias.find(x => x.id === id); return g ? `${g.nome} (${g.unidades?.nome || ''})` : 'Gerência ' + id; };
+    const nomeGer = id => { const g = estrutura.gerencias.find(x => x.id === id); return g ? escH(`${g.nome} (${g.unidades?.nome || ''})`) : 'Gerência ' + id; };
     const avisos = [];
     if (semConfig.size) avisos.push(`⚠️ ${semConfig.size} gerência(s) aparecem em simulados mas não têm o indicador configurado na safra (ind_gerencia_safra): ${[...semConfig].map(nomeGer).join(', ')}. Elas não serão gravadas.`);
     if (semGerencia) avisos.push(`⚠️ ${semGerencia} simulado(s) sem nenhuma gerência marcada. Não contam para ninguém; corrija na tela dos técnicos.`);
@@ -5777,7 +5777,7 @@ function renderTabelaSim() {
       const cor = par[1] >= par[0] ? '#07583C' : '#B42318';
       return `<td style="${td}"><b style="color:${cor}">${par[1]} de ${par[0]}</b>${atual}</td>`;
     }).join('');
-    return `<tr><td style="padding:6px 8px;border-bottom:1px solid #eee">${escH(nomeGer(id))}</td>${cels}</tr>`;
+    return `<tr><td style="padding:6px 8px;border-bottom:1px solid #eee">${nomeGer(id)}</td>${cels}</tr>`;
   }).join('');
   document.getElementById('sim-tabela').innerHTML = mesesSel.length ? `
     <table style="width:100%;border-collapse:collapse;font-size:13px">
@@ -6260,7 +6260,7 @@ function mostrarPreviaRSV() {
   const semGer = p.linhas.filter(l => !l.gerId && p.mesesBase.includes(l.mes));
   const avisos = [];
   if (semGer.length) avisos.push(`⚠️ ${semGer.length} quebra(s) sem gerência do IP identificada (não serão contadas): ` +
-    semGer.slice(0, 8).map(l => `${l.unidade} · ${esc(l.area || 'sem área')} · ${esc(l.nome || '-')} (${l.data.split('-').reverse().join('/')})${l.gerAtivos ? ' — "' + esc(l.gerAtivos) + '" não existe no cadastro do IP' : ''}`).join('; ') + (semGer.length > 8 ? '; ...' : '') +
+    semGer.slice(0, 8).map(l => `${esc(l.unidade)} · ${esc(l.area || 'sem área')} · ${esc(l.nome || '-')} (${l.data.split('-').reverse().join('/')})${l.gerAtivos ? ' — "' + esc(l.gerAtivos) + '" não existe no cadastro do IP' : ''}`).join('; ') + (semGer.length > 8 ? '; ...' : '') +
     '. Corrija a matrícula/área na lista ou o ATIVOS.');
   if (p.semData) avisos.push(`⚠️ ${p.semData} linha(s) sem data foram ignoradas.`);
 
@@ -6337,7 +6337,7 @@ function renderTabelaRSV() {
       const bon = o.bonus ? ` <b style="color:#07583C">+${o.bonus}</b>` : (o.comEvento && o.bonusGanho ? ` <s style="color:#B42318" title="Sem bônus: acidente/incidente lançado no mês">+${o.bonusGanho}</s>` : '');
       return `<td style="${td}" title="${esc(dica(o.quebras))}">${ind}${bon}${atual}</td>`;
     }).join('');
-    return `<tr><td style="padding:6px 8px;border-bottom:1px solid #eee">${escH(nomeGer(id))}</td>${cels}</tr>`;
+    return `<tr><td style="padding:6px 8px;border-bottom:1px solid #eee">${nomeGer(id)}</td>${cels}</tr>`;
   }).join('');
   document.getElementById('rsv-tabela').innerHTML = mesesSel.length ? `
     <table style="width:100%;border-collapse:collapse;font-size:13px">
@@ -6550,10 +6550,10 @@ async function carregarPreviaEM() {
         ${nomeMes(m)}${futuro ? ' — futuro' : ''}</label>`;
     }).join('');
 
-    const nomeGer = id => { const g = estrutura.gerencias.find(x => x.id === id); return g ? g.nome : 'Gerência ' + id; };
+    const nomeGer = id => { const g = estrutura.gerencias.find(x => x.id === id); return g ? escH(g.nome) : 'Gerência ' + id; };
     const avisos = [];
     if (semConfig.size) avisos.push(`⚠️ ${semConfig.size} combinação(ões) gerência × indicador têm equipamento cadastrado, mas o indicador não está configurado para a gerência na safra (ind_gerencia_safra). Não serão gravadas: ` +
-      [...semConfig].map(k => { const [g, i] = k.split('|').map(Number); return `${nomeGer(g)} / ${curtoMA(nomeInd[i])}`; }).join('; ') + '.');
+      [...semConfig].map(k => { const [g, i] = k.split('|').map(Number); return `${nomeGer(g)} / ${escH(curtoMA(nomeInd[i]))}`; }).join('; ') + '.');
     const achados = new Set(indsEM.map(i => normMA(i.nome)));
     const faltam = IND_EM_NOMES.filter(n => !achados.has(normMA(n)));
     if (faltam.length) avisos.push(`⚠️ Não encontrei no cadastro: ${faltam.map(curtoMA).join(', ')}.`);
@@ -6614,7 +6614,7 @@ function renderTabelaEM() {
         const cor = par[1] >= par[0] ? '#07583C' : '#B42318';
         return `<td style="${td}"><b style="color:${cor}">${par[1]} de ${par[0]}</b>${atual}</td>`;
       }).join('');
-      return `<tr><td style="padding:6px 8px 6px 20px;border-bottom:1px solid #eee">${curtoMA(p.nomeInd[iid])}</td>${cels}</tr>`;
+      return `<tr><td style="padding:6px 8px 6px 20px;border-bottom:1px solid #eee">${escH(curtoMA(p.nomeInd[iid]))}</td>${cels}</tr>`;
     }).join('')
   ).join('');
 
@@ -6819,10 +6819,10 @@ async function carregarPreviaAC() {
         ${nomeMes(m)}${futuro ? ' — futuro' : ''}</label>`;
     }).join('');
 
-    const nomeGer = id => { const g = estrutura.gerencias.find(x => x.id === id); return g ? g.nome : 'Gerência ' + id; };
+    const nomeGer = id => { const g = estrutura.gerencias.find(x => x.id === id); return g ? escH(g.nome) : 'Gerência ' + id; };
     const avisos = [];
     if (semConfig.size) avisos.push(`⚠️ ${semConfig.size} combinação(ões) gerência × indicador têm ocorrência, mas o indicador não está configurado para a gerência na safra (ind_gerencia_safra). Não serão gravadas: ` +
-      [...semConfig].map(k => { const [g, i] = k.split('|').map(Number); return `${nomeGer(g)} / ${curtoMA(nomeInd[i])}`; }).join('; ') + '.');
+      [...semConfig].map(k => { const [g, i] = k.split('|').map(Number); return `${nomeGer(g)} / ${escH(curtoMA(nomeInd[i]))}`; }).join('; ') + '.');
     const achados = new Set(indsAC.map(i => normMA(i.nome)));
     const faltam = IND_AC_NOMES.filter(n => !achados.has(normMA(n)));
     if (faltam.length) avisos.push(`⚠️ Não encontrei no cadastro: ${faltam.map(curtoMA).join(', ')}.`);
@@ -6883,7 +6883,7 @@ function renderTabelaAC() {
         const cor = par[1] >= par[0] ? '#07583C' : '#B42318';
         return `<td style="${td}"><b style="color:${cor}">${par[1]} de ${par[0]}</b>${atual}</td>`;
       }).join('');
-      return `<tr><td style="padding:6px 8px 6px 20px;border-bottom:1px solid #eee">${curtoMA(p.nomeInd[iid])}</td>${cels}</tr>`;
+      return `<tr><td style="padding:6px 8px 6px 20px;border-bottom:1px solid #eee">${escH(curtoMA(p.nomeInd[iid]))}</td>${cels}</tr>`;
     }).join('')
   ).join('');
 
@@ -7189,11 +7189,11 @@ async function mostrarPreviaFechamentoMensal(prontos, nomeArquivo, escolha, gere
   const avisos = [];
   if (gerenciasNaoEncontradas.length) {
     avisos.push('<b>' + gerenciasNaoEncontradas.length + ' gerência(s) da planilha não encontrada(s) no cadastro</b> (não serão importadas):<br>' +
-      gerenciasNaoEncontradas.slice(0, 15).map(g => '• ' + g).join('<br>'));
+      gerenciasNaoEncontradas.slice(0, 15).map(g => '• ' + escH(g)).join('<br>'));
   }
   if (indicadoresNaoEncontrados.length) {
     avisos.push('<b>' + indicadoresNaoEncontrados.length + ' indicador(es) da planilha não encontrado(s) no cadastro</b> (essas linhas serão puladas):<br>' +
-      indicadoresNaoEncontrados.slice(0, 20).map(i => '• ' + i).join('<br>'));
+      indicadoresNaoEncontrados.slice(0, 20).map(i => '• ' + escH(i)).join('<br>'));
   }
   const avisosHtml = avisos.length
     ? `<div style="background:#fef3e6;border:1px solid #f5c98f;border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px;color:#7a4a0e">${avisos.join('<hr style="margin:8px 0;border-color:#f5c98f">')}</div>`
